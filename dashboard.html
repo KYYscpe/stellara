@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --gold:#FFD700;
+  --cyan:#00FFFF;
+  --purple:#8B00FF;
+  --deep:#020008;
+  --neon-blue:#00B4FF;
+  --pink:#FF006E;
+  --orange:#FF6B00;
+}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--deep);
+  color:#fff;
+  font-family:'Exo 2',sans-serif;
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+/* ===== CANVAS PARTICLES ===== */
+#particle-canvas{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ===== INTRO ANIMATION ===== */
+#intro-overlay{
+  position:fixed;inset:0;
+  background:radial-gradient(circle,#1a0033 0%,#000 70%);
+  z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  animation:introFade 1.2s ease 0.3s forwards;
+}
+@keyframes introFade{
+  0%{opacity:1;}
+  100%{opacity:0;pointer-events:none;}
+}
+
+/* ===== CURSOR ===== */
+.custom-cursor{
+  position:fixed;
+  width:20px;height:20px;
+  border:2px solid var(--cyan);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:99999;
+  transition:transform 0.1s ease, border-color 0.3s;
+  transform:translate(-50%,-50%);
+}
+.custom-cursor::after{
+  content:'';
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:6px;height:6px;
+  background:var(--cyan);
+  border-radius:50%;
+  transition:background 0.3s;
+}
+.cursor-trail{
+  position:fixed;
+  width:8px;height:8px;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:99998;
+  transform:translate(-50%,-50%);
+  background:var(--cyan);
+  opacity:0.4;
+  transition:all 0.15s ease;
+}
+
+/* ===== NAVBAR ===== */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:1000;
+  padding:16px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(2,0,8,0.95) 0%,transparent 100%);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,255,255,0.08);
+}
+
+.nav-logo{
+  display:flex;align-items:center;gap:14px;
+  cursor:pointer;
+  text-decoration:none;
+}
+
+/* ===== S LOGO ===== */
+.s-logo-wrap{
+  position:relative;
+  width:52px;height:52px;
+}
+
+.s-logo-svg{
+  width:52px;height:52px;
+  animation:sRotateGlow 6s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px var(--cyan));
+}
+
+@keyframes sRotateGlow{
+  0%{filter:drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,255,0.3));}
+  33%{filter:drop-shadow(0 0 16px var(--purple)) drop-shadow(0 0 32px rgba(139,0,255,0.4));}
+  66%{filter:drop-shadow(0 0 16px var(--gold)) drop-shadow(0 0 32px rgba(255,215,0,0.3));}
+  100%{filter:drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,255,0.3));}
+}
+
+.s-logo-ring{
+  position:absolute;inset:-6px;
+  border-radius:50%;
+  border:1.5px solid transparent;
+  animation:ringAnim 4s linear infinite;
+}
+
+.s-logo-ring::before{
+  content:'';
+  position:absolute;inset:0;
+  border-radius:50%;
+  border:1.5px solid var(--cyan);
+  animation:ringBlink 2s ease-in-out infinite;
+  opacity:0.5;
+}
+
+@keyframes ringAnim{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes ringBlink{0%,100%{opacity:0.3;}50%{opacity:1;}}
+
+.s-logo-orb{
+  position:absolute;
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--cyan);
+  top:-3px; left:50%;
+  transform:translateX(-50%);
+  box-shadow:0 0 10px var(--cyan);
+  animation:orbPulse 2s ease-in-out infinite;
+}
+
+@keyframes orbPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.8);}}
+
+.nav-brand{
+  font-family:'Orbitron',monospace;
+  font-size:20px;
+  font-weight:900;
+  letter-spacing:6px;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.nav-links{
+  display:flex;gap:8px;
+  list-style:none;
+}
+
+.nav-links a{
+  display:block;
+  padding:9px 22px;
+  border-radius:100px;
+  color:rgba(255,255,255,0.6);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  font-weight:600;
+  transition:all 0.3s ease;
+  position:relative;
+  border:1px solid transparent;
+}
+
+.nav-links a:hover,
+.nav-links a.active{
+  color:#fff;
+  background:rgba(0,255,255,0.08);
+  border-color:rgba(0,255,255,0.3);
+  text-shadow:0 0 10px var(--cyan);
+}
+
+.nav-links a::after{
+  content:'';
+  position:absolute;
+  bottom:-2px;left:50%;right:50%;
+  height:2px;
+  background:var(--cyan);
+  border-radius:2px;
+  transition:all 0.3s ease;
+  box-shadow:0 0 8px var(--cyan);
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after{
+  left:20%;right:20%;
+}
+
+/* ===== HERO ===== */
+.hero{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+  overflow:hidden;
+  padding:100px 48px 60px;
+}
+
+.hero-nebula{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 50%,rgba(139,0,255,0.25) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 30%,rgba(0,180,255,0.2) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 60% at 60% 80%,rgba(255,107,0,0.12) 0%,transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%,rgba(2,0,20,0.9) 0%,var(--deep) 80%);
+  animation:nebulaShift 15s ease-in-out infinite alternate;
+}
+
+@keyframes nebulaShift{
+  from{background-position:0% 0%;}
+  to{background-position:5% 10%;}
+}
+
+.hero-content{
+  position:relative;z-index:2;
+  text-align:center;
+  max-width:900px;
+}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 20px;
+  border:1px solid rgba(0,255,255,0.3);
+  border-radius:100px;
+  font-size:11px;
+  letter-spacing:4px;
+  color:var(--cyan);
+  text-transform:uppercase;
+  margin-bottom:32px;
+  background:rgba(0,255,255,0.05);
+  animation:fadeSlideUp 0.8s ease 0.5s both;
+}
+
+.hero-badge::before{
+  content:'';
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);
+  animation:pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.2;}}
+
+.hero-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(42px,7vw,96px);
+  font-weight:900;
+  line-height:0.95;
+  margin-bottom:24px;
+  animation:fadeSlideUp 0.8s ease 0.7s both;
+}
+
+.hero-title .t1{
+  display:block;
+  background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,0.7) 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.hero-title .t2{
+  display:block;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF,#FFD700);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  filter:drop-shadow(0 0 20px rgba(0,255,255,0.5));
+  animation:titleGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes titleGlow{
+  from{filter:drop-shadow(0 0 20px rgba(0,255,255,0.5));}
+  to{filter:drop-shadow(0 0 40px rgba(139,0,255,0.7));}
+}
+
+.hero-sub{
+  font-size:18px;
+  color:rgba(255,255,255,0.5);
+  max-width:580px;
+  margin:0 auto 48px;
+  line-height:1.7;
+  font-weight:300;
+  animation:fadeSlideUp 0.8s ease 0.9s both;
+}
+
+.hero-ctas{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  animation:fadeSlideUp 0.8s ease 1.1s both;
+}
+
+@keyframes fadeSlideUp{
+  from{opacity:0;transform:translateY(30px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.btn-primary{
+  padding:16px 40px;
+  background:linear-gradient(135deg,var(--purple),var(--neon-blue));
+  border:none;border-radius:100px;
+  color:#fff;font-size:14px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;
+  cursor:pointer;text-decoration:none;
+  position:relative;overflow:hidden;
+  transition:transform 0.3s ease,box-shadow 0.3s ease;
+  display:inline-flex;align-items:center;gap:10px;
+  box-shadow:0 0 30px rgba(139,0,255,0.4),0 8px 30px rgba(0,0,0,0.5);
+}
+
+.btn-primary::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);
+  opacity:0;
+  transition:opacity 0.3s;
+}
+
+.btn-primary:hover{
+  transform:translateY(-3px) scale(1.02);
+  box-shadow:0 0 50px rgba(139,0,255,0.6),0 16px 40px rgba(0,0,0,0.6);
+}
+
+.btn-primary:hover::before{opacity:1;}
+
+.btn-secondary{
+  padding:16px 40px;
+  background:transparent;
+  border:1.5px solid rgba(0,255,255,0.4);
+  border-radius:100px;
+  color:var(--cyan);font-size:14px;font-weight:600;
+  letter-spacing:3px;text-transform:uppercase;
+  cursor:pointer;text-decoration:none;
+  transition:all 0.3s ease;
+  display:inline-flex;align-items:center;gap:10px;
+}
+
+.btn-secondary:hover{
+  background:rgba(0,255,255,0.08);
+  border-color:var(--cyan);
+  box-shadow:0 0 20px rgba(0,255,255,0.2),inset 0 0 20px rgba(0,255,255,0.05);
+  transform:translateY(-2px);
+}
+
+/* Floating planet decorative */
+.hero-planet{
+  position:absolute;
+  border-radius:50%;
+  animation:floatPlanet 8s ease-in-out infinite;
+}
+
+@keyframes floatPlanet{
+  0%,100%{transform:translateY(0) rotate(0deg);}
+  50%{transform:translateY(-20px) rotate(5deg);}
+}
+
+.planet-1{
+  right:8%;top:20%;
+  width:180px;height:180px;
+  background:radial-gradient(circle at 35% 35%,#3a1080,#1a0040,#0d0020);
+  box-shadow:0 0 60px rgba(139,0,255,0.4),-30px 20px 60px rgba(0,0,0,0.8);
+  animation-duration:10s;
+  animation-delay:-2s;
+}
+
+.planet-1::after{
+  content:'';
+  position:absolute;
+  inset:-20px;
+  border-radius:50%;
+  border:2px solid rgba(139,0,255,0.2);
+  transform:rotateX(70deg);
+}
+
+.planet-2{
+  left:5%;bottom:25%;
+  width:100px;height:100px;
+  background:radial-gradient(circle at 35% 35%,#004080,#001840,#00080d);
+  box-shadow:0 0 40px rgba(0,180,255,0.3);
+  animation-duration:7s;
+  animation-delay:-4s;
+}
+
+/* ===== SECTION COMMON ===== */
+.section{
+  position:relative;
+  z-index:1;
+  padding:100px 48px;
+  max-width:1400px;
+  margin:0 auto;
+}
+
+.section-header{
+  text-align:center;
+  margin-bottom:64px;
+}
+
+.section-tag{
+  display:inline-block;
+  padding:4px 16px;
+  border:1px solid rgba(0,255,255,0.3);
+  border-radius:100px;
+  font-size:11px;
+  letter-spacing:4px;
+  color:var(--cyan);
+  text-transform:uppercase;
+  margin-bottom:20px;
+}
+
+.section-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(28px,4vw,52px);
+  font-weight:700;
+  background:linear-gradient(135deg,#fff,rgba(255,255,255,0.6));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:16px;
+}
+
+.section-sub{
+  color:rgba(255,255,255,0.4);
+  font-size:16px;
+  max-width:500px;
+  margin:0 auto;
+  line-height:1.7;
+}
+
+/* ===== MATERI CARDS ===== */
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:24px;
+}
+
+@media(max-width:900px){.cards-grid{grid-template-columns:1fr;}}
+
+.materi-card{
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:24px;
+  overflow:hidden;
+  position:relative;
+  cursor:pointer;
+  transition:all 0.4s ease;
+  text-decoration:none;
+  color:inherit;
+  display:block;
+}
+
+.materi-card::before{
+  content:'';
+  position:absolute;inset:0;
+  background:var(--card-gradient);
+  opacity:0;
+  transition:opacity 0.4s ease;
+  z-index:0;
+}
+
+.materi-card:hover{
+  transform:translateY(-8px) scale(1.01);
+  border-color:rgba(255,255,255,0.15);
+  box-shadow:
+    0 30px 60px rgba(0,0,0,0.5),
+    0 0 0 1px rgba(255,255,255,0.1),
+    var(--card-glow);
+}
+
+.materi-card:hover::before{opacity:1;}
+
+.card-img{
+  width:100%;
+  height:220px;
+  object-fit:cover;
+  display:block;
+  position:relative;
+  z-index:1;
+  transition:transform 0.5s ease;
+}
+
+.materi-card:hover .card-img{transform:scale(1.05);}
+
+.card-img-wrap{
+  overflow:hidden;
+  position:relative;
+}
+
+.card-img-wrap::after{
+  content:'';
+  position:absolute;bottom:0;left:0;right:0;
+  height:60px;
+  background:linear-gradient(transparent,rgba(2,0,8,0.9));
+  z-index:2;
+}
+
+.card-body{
+  padding:28px;
+  position:relative;z-index:1;
+}
+
+.card-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;
+  border-radius:100px;
+  font-size:10px;
+  letter-spacing:3px;
+  font-weight:700;
+  text-transform:uppercase;
+  margin-bottom:16px;
+  background:var(--tag-bg);
+  color:var(--tag-color);
+}
+
+.card-title{
+  font-family:'Orbitron',monospace;
+  font-size:22px;
+  font-weight:700;
+  margin-bottom:12px;
+  line-height:1.2;
+}
+
+.card-desc{
+  color:rgba(255,255,255,0.5);
+  font-size:14px;
+  line-height:1.7;
+  margin-bottom:24px;
+}
+
+.card-arrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  font-weight:700;
+  color:var(--tag-color);
+  transition:gap 0.3s ease;
+}
+
+.materi-card:hover .card-arrow{gap:14px;}
+
+.card-num{
+  position:absolute;
+  top:20px;right:20px;
+  font-family:'Orbitron',monospace;
+  font-size:64px;
+  font-weight:900;
+  color:rgba(255,255,255,0.04);
+  line-height:1;
+  z-index:0;
+  pointer-events:none;
+}
+
+/* Card themes */
+.card-1{
+  --card-gradient:linear-gradient(135deg,rgba(139,0,255,0.1),transparent);
+  --card-glow:0 0 40px rgba(139,0,255,0.2);
+  --tag-bg:rgba(139,0,255,0.2);
+  --tag-color:#b56cff;
+}
+.card-2{
+  --card-gradient:linear-gradient(135deg,rgba(0,180,255,0.1),transparent);
+  --card-glow:0 0 40px rgba(0,180,255,0.2);
+  --tag-bg:rgba(0,180,255,0.2);
+  --tag-color:#00FFFF;
+}
+.card-3{
+  --card-gradient:linear-gradient(135deg,rgba(255,107,0,0.1),transparent);
+  --card-glow:0 0 40px rgba(255,107,0,0.2);
+  --tag-bg:rgba(255,107,0,0.2);
+  --tag-color:#FFD700;
+}
+
+/* ===== STATS SECTION ===== */
+.stats-section{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:rgba(255,255,255,0.06);
+  border-radius:20px;
+  overflow:hidden;
+  margin:80px 0;
+}
+
+.stat-item{
+  background:rgba(2,0,8,0.9);
+  padding:40px 24px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  transition:background 0.3s;
+}
+
+.stat-item:hover{background:rgba(20,0,60,0.9);}
+
+.stat-item::before{
+  content:'';
+  position:absolute;bottom:0;left:0;right:0;
+  height:2px;
+  background:linear-gradient(90deg,var(--purple),var(--cyan));
+  transform:scaleX(0);
+  transition:transform 0.3s ease;
+}
+
+.stat-item:hover::before{transform:scaleX(1);}
+
+.stat-num{
+  font-family:'Orbitron',monospace;
+  font-size:42px;
+  font-weight:900;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:8px;
+}
+
+.stat-label{
+  font-size:12px;
+  letter-spacing:3px;
+  color:rgba(255,255,255,0.4);
+  text-transform:uppercase;
+}
+
+/* ===== GAME CTA ===== */
+.game-cta{
+  background:linear-gradient(135deg,rgba(139,0,255,0.15),rgba(0,180,255,0.1));
+  border:1px solid rgba(139,0,255,0.3);
+  border-radius:32px;
+  padding:64px 48px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  margin:40px 0;
+}
+
+.game-cta::before{
+  content:'';
+  position:absolute;
+  top:-50%;left:-50%;
+  width:200%;height:200%;
+  background:conic-gradient(from 0deg,transparent 0%,rgba(139,0,255,0.08) 20%,transparent 40%);
+  animation:rotate360 20s linear infinite;
+}
+
+@keyframes rotate360{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+.game-cta-icon{
+  font-size:72px;
+  margin-bottom:24px;
+  display:block;
+  animation:iconBob 3s ease-in-out infinite;
+}
+
+@keyframes iconBob{
+  0%,100%{transform:translateY(0) scale(1);}
+  50%{transform:translateY(-10px) scale(1.05);}
+}
+
+.game-cta h2{
+  font-family:'Orbitron',monospace;
+  font-size:36px;
+  font-weight:700;
+  margin-bottom:16px;
+  background:linear-gradient(135deg,#fff,rgba(255,255,255,0.7));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.game-cta p{
+  color:rgba(255,255,255,0.5);
+  font-size:16px;
+  max-width:500px;
+  margin:0 auto 36px;
+  line-height:1.7;
+}
+
+/* ===== FOOTER ===== */
+footer{
+  position:relative;z-index:1;
+  padding:48px;
+  text-align:center;
+  border-top:1px solid rgba(255,255,255,0.05);
+  color:rgba(255,255,255,0.3);
+  font-size:13px;
+  letter-spacing:2px;
+}
+
+.footer-logo{
+  font-family:'Orbitron',monospace;
+  font-size:24px;
+  font-weight:900;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:16px;
+}
+
+/* ===== SCROLL REVEAL ===== */
+.reveal{
+  opacity:0;
+  transform:translateY(40px);
+  transition:opacity 0.8s ease, transform 0.8s ease;
+}
+
+.reveal.visible{
+  opacity:1;
+  transform:translateY(0);
+}
+
+/* ===== DIVIDER ===== */
+.divider{
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,255,0.3),transparent);
+  margin:0 48px;
+}
+
+/* ===== PAGE ENTER ===== */
+body{animation:bodyEnter 1s ease forwards;}
+@keyframes bodyEnter{
+  from{opacity:0;}
+  to{opacity:1;}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.02);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--purple),var(--cyan));border-radius:3px;}
+
+  /* ====== BACKSOUND CONTROL ====== */
+  #audio-control{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:9990;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(2,0,8,0.75);
+    border:1px solid rgba(0,255,255,0.25);
+    border-radius:50px;
+    padding:8px 16px 8px 10px;
+    backdrop-filter:blur(12px);
+    cursor:pointer;
+    transition:border-color 0.3s, box-shadow 0.3s;
+    user-select:none;
+  }
+  #audio-control:hover{
+    border-color:rgba(0,255,255,0.6);
+    box-shadow:0 0 18px rgba(0,255,255,0.2);
+  }
+  .audio-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#8B00FF,#00FFFF);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+    animation:audioSpin 8s linear infinite;
+  }
+  #audio-control.muted .audio-icon{
+    animation-play-state:paused;
+    opacity:0.5;
+  }
+  @keyframes audioSpin{
+    from{filter:hue-rotate(0deg);}
+    to{filter:hue-rotate(360deg);}
+  }
+  .audio-info{
+    display:flex;flex-direction:column;gap:1px;
+  }
+  .audio-title{
+    font-family:'Orbitron',monospace;
+    font-size:9px;
+    letter-spacing:2px;
+    color:rgba(0,255,255,0.9);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .audio-status{
+    font-size:9px;
+    letter-spacing:1px;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .audio-bars{
+    display:flex;align-items:flex-end;gap:2px;height:14px;
+  }
+  .audio-bar{
+    width:3px;
+    background:var(--cyan,#00FFFF);
+    border-radius:2px;
+    animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;
+  }
+  #audio-control.muted .audio-bar{
+    animation:none;
+    height:3px !important;
+    opacity:0.3;
+  }
+  @keyframes barBounce{
+    from{height:3px;}
+    to{height:var(--h,12px);}
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Intro overlay (from black hole explosion) -->
+<div id="intro-overlay"></div>
+
+<!-- Canvas particles -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Custom cursor -->
+<div class="custom-cursor" id="cursor"></div>
+<div class="cursor-trail" id="cursor-trail"></div>
+
+<!-- Navbar -->
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <div class="s-logo-wrap">
+      <!-- SVG S Logo -->
+      <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sGrad" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#00FFFF">
+              <animate attributeName="stop-color" values="#00FFFF;#8B00FF;#FFD700;#00FFFF" dur="4s" repeatCount="indefinite"/>
+            </stop>
+            <stop offset="50%" stop-color="#8B00FF">
+              <animate attributeName="stop-color" values="#8B00FF;#FFD700;#00FFFF;#8B00FF" dur="4s" repeatCount="indefinite"/>
+            </stop>
+            <stop offset="100%" stop-color="#FFD700">
+              <animate attributeName="stop-color" values="#FFD700;#00FFFF;#8B00FF;#FFD700" dur="4s" repeatCount="indefinite"/>
+            </stop>
+          </linearGradient>
+          <filter id="sGlow">
+            <feGaussianBlur stdDeviation="2" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- Outer circle ring -->
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#00FFFF" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#8B00FF" stop-opacity="0.8"/>
+          </linearGradient>
+        </defs>
+        <!-- Outer glow circle -->
+        <circle cx="26" cy="26" r="24" stroke="url(#ringGrad)" stroke-width="1" fill="none" stroke-dasharray="4 3" opacity="0.6">
+          <animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/>
+        </circle>
+        <!-- Inner subtle circle -->
+        <circle cx="26" cy="26" r="20" fill="rgba(0,0,20,0.8)" stroke="rgba(0,255,255,0.1)" stroke-width="0.5"/>
+        <!-- The S letter path -->
+        <path d="M 32 16 
+                 C 32 16, 20 14, 18 20 
+                 C 16 26, 26 26, 26 26 
+                 C 26 26, 36 26, 34 32 
+                 C 32 38, 20 36, 20 36"
+              stroke="url(#sGrad)" stroke-width="4" stroke-linecap="round" fill="none" filter="url(#sGlow)">
+          <animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/>
+        </path>
+        <!-- Accent dots -->
+        <circle cx="32" cy="16" r="2.5" fill="#00FFFF">
+          <animate attributeName="r" values="2;3.5;2" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="fill" values="#00FFFF;#FFD700;#00FFFF" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="20" cy="36" r="2.5" fill="#8B00FF">
+          <animate attributeName="r" values="2;3.5;2" dur="2.5s" repeatCount="indefinite"/>
+          <animate attributeName="fill" values="#8B00FF;#00FFFF;#8B00FF" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <!-- Orbiting particle -->
+        <circle r="2" fill="#FFD700">
+          <animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/>
+        </circle>
+      </svg>
+      <div class="s-logo-ring"><div class="s-logo-orb"></div></div>
+    </div>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+
+  <ul class="nav-links">
+    <li><a href="dashboard.html" class="active">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html">🎮 Game</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-nebula"></div>
+  
+  <!-- Floating planets -->
+  <div class="hero-planet planet-1"></div>
+  <div class="hero-planet planet-2"></div>
+
+  <div class="hero-content">
+    <div class="hero-badge">✦ Jelajahi Alam Semesta Bersama Kami</div>
+    
+    <h1 class="hero-title">
+      <span class="t1">MENJELAJAHI</span>
+      <span class="t2">ALAM SEMESTA</span>
+    </h1>
+
+    <p class="hero-sub">
+      Temukan keajaiban luar angkasa — dari galaksi spiralnya yang megah, 
+      kelahiran bintang yang membara, hingga misteri black hole yang mengguncang sains.
+    </p>
+
+    <div class="hero-ctas">
+      <a href="materi1.html" class="btn-primary">
+        🚀 Mulai Belajar
+      </a>
+      <a href="game.html" class="btn-secondary">
+        🎮 Game Center
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- STATS -->
+<div style="padding:0 48px;max-width:1400px;margin:0 auto;" class="reveal">
+  <div class="stats-section">
+    <div class="stat-item">
+      <div class="stat-num" id="stat1">0</div>
+      <div class="stat-label">Galaksi Tercatat</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="stat2">0</div>
+      <div class="stat-label">Tahun Cahaya</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="stat3">0</div>
+      <div class="stat-label">Materi Pelajaran</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="stat4">0</div>
+      <div class="stat-label">Soal Quest</div>
+    </div>
+  </div>
+</div>
+
+<!-- MATERI SECTION -->
+<section class="section">
+  <div class="section-header reveal">
+    <div class="section-tag">✦ Kurikulum</div>
+    <h2 class="section-title">Materi Pelajaran</h2>
+    <p class="section-sub">Tiga materi utama yang akan membawa kamu menjelajahi misteri alam semesta</p>
+  </div>
+
+  <div class="cards-grid">
+    <!-- Card 1 -->
+    <a href="materi1.html" class="materi-card card-1 reveal">
+      <div class="card-num">01</div>
+      <div class="card-img-wrap">
+        <img class="card-img" 
+          src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=800&q=80"
+          alt="Galaksi"
+          onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/NGC_4414_%28NASA-med%29.jpg/800px-NGC_4414_%28NASA-med%29.jpg'"
+        />
+      </div>
+      <div class="card-body">
+        <div class="card-tag">🌌 Materi 01</div>
+        <h3 class="card-title">Galaksi & Alam Semesta</h3>
+        <p class="card-desc">Jelajahi struktur galaksi Bima Sakti, tipe-tipe galaksi di alam semesta, dan bagaimana alam semesta terus mengembang sejak Big Bang.</p>
+        <div class="card-arrow">Mulai Belajar <span>→</span></div>
+      </div>
+    </a>
+
+    <!-- Card 2 -->
+    <a href="materi2.html" class="materi-card card-2 reveal">
+      <div class="card-num">02</div>
+      <div class="card-img-wrap">
+        <img class="card-img"
+          src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&q=80"
+          alt="Bintang"
+          onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Above_Clouds.jpg/800px-Above_Clouds.jpg'"
+        />
+      </div>
+      <div class="card-body">
+        <div class="card-tag">⭐ Materi 02</div>
+        <h3 class="card-title">Bintang & Tata Surya</h3>
+        <p class="card-desc">Pelajari siklus hidup bintang dari nebula hingga supernova, anatomi Matahari kita, dan mengapa bintang bersinar dengan cahaya yang luar biasa.</p>
+        <div class="card-arrow">Mulai Belajar <span>→</span></div>
+      </div>
+    </a>
+
+    <!-- Card 3 -->
+    <a href="materi3.html" class="materi-card card-3 reveal">
+      <div class="card-num">03</div>
+      <div class="card-img-wrap">
+        <img class="card-img"
+          src="https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=800&q=80"
+          alt="Black Hole"
+          onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/800px-Black_hole_-_Messier_87_crop_max_res.jpg'"
+        />
+      </div>
+      <div class="card-body">
+        <div class="card-tag">🕳️ Materi 03</div>
+        <h3 class="card-title">Black Hole & Fenomena Ekstrem</h3>
+        <p class="card-desc">Kupas tuntas misteri lubang hitam, event horizon, singularitas, dan fenomena paling ekstrem yang dikenal sains modern saat ini.</p>
+        <div class="card-arrow">Mulai Belajar <span>→</span></div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- GAME CTA -->
+<section class="section" style="padding-top:0;">
+  <div class="game-cta reveal">
+    <span class="game-cta-icon">🎮</span>
+    <h2>Uji Pengetahuanmu!</h2>
+    <p>Tantang dirimu dengan 3 game seru! Kuis pengetahuan, tebak planet, hingga typing game bertema luar angkasa. Siap jadi Master of the Universe?</p>
+    <a href="game.html" class="btn-primary">
+      🎮 Buka Game Center
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">STELLARA</div>
+  <p>Edukasi Alam Semesta © 2025 — Menjelajahi Batas Pengetahuan</p>
+</footer>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx=0,my=0,tx=0,ty=0;
+
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cursor.style.left=mx+'px'; cursor.style.top=my+'px';
+});
+
+function animTrail(){
+  tx += (mx-tx)*0.12; ty += (my-ty)*0.12;
+  trail.style.left=tx+'px'; trail.style.top=ty+'px';
+  requestAnimationFrame(animTrail);
+}
+animTrail();
+
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{
+    cursor.style.transform='translate(-50%,-50%) scale(1.8)';
+    cursor.style.borderColor='var(--gold)';
+  });
+  el.addEventListener('mouseleave',()=>{
+    cursor.style.transform='translate(-50%,-50%) scale(1)';
+    cursor.style.borderColor='var(--cyan)';
+  });
+});
+
+// Particle system
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener('resize',()=>{
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  initParticles();
+});
+
+const particles = [];
+const PARTICLE_COUNT = 120;
+
+function initParticles(){
+  particles.length=0;
+  for(let i=0;i<PARTICLE_COUNT;i++){
+    particles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*1.5+0.3,
+      vx: (Math.random()-0.5)*0.3,
+      vy: (Math.random()-0.5)*0.3,
+      alpha: Math.random()*0.7+0.1,
+      color: `hsl(${200+Math.random()*160},100%,${70+Math.random()*30}%)`
+    });
+  }
+}
+
+initParticles();
+
+// Mouse influence
+let mouseX=0,mouseY=0;
+document.addEventListener('mousemove',e=>{mouseX=e.clientX;mouseY=e.clientY;});
+
+function drawParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  
+  particles.forEach((p,i)=>{
+    // Mouse attract
+    const dx=mouseX-p.x, dy=mouseY-p.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<150){
+      p.vx += dx/dist*0.02;
+      p.vy += dy/dist*0.02;
+    }
+    
+    // Velocity limit
+    const speed = Math.sqrt(p.vx*p.vx+p.vy*p.vy);
+    if(speed>1){p.vx/=speed;p.vy/=speed;}
+    
+    p.x+=p.vx; p.y+=p.vy;
+    
+    // Wrap
+    if(p.x<0)p.x=canvas.width;
+    if(p.x>canvas.width)p.x=0;
+    if(p.y<0)p.y=canvas.height;
+    if(p.y>canvas.height)p.y=0;
+    
+    // Draw
+    ctx.globalAlpha=p.alpha;
+    ctx.fillStyle=p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+    
+    // Connect nearby particles
+    particles.forEach((p2,j)=>{
+      if(j<=i)return;
+      const dx2=p2.x-p.x, dy2=p2.y-p.y;
+      const d2=Math.sqrt(dx2*dx2+dy2*dy2);
+      if(d2<80){
+        ctx.globalAlpha=(1-d2/80)*0.15;
+        ctx.strokeStyle='rgba(0,255,255,0.5)';
+        ctx.lineWidth=0.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y);
+        ctx.lineTo(p2.x,p2.y);
+        ctx.stroke();
+      }
+    });
+  });
+  
+  ctx.globalAlpha=1;
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver((entries)=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting){
+      setTimeout(()=>{ e.target.classList.add('visible'); }, i*80);
+    }
+  });
+},{threshold:0.1});
+reveals.forEach(r=>obs.observe(r));
+
+// Count up stats
+function countUp(el, target, suffix=''){
+  let current=0;
+  const step = target/80;
+  const timer = setInterval(()=>{
+    current = Math.min(current+step, target);
+    el.textContent = Math.floor(current).toLocaleString() + suffix;
+    if(current>=target) clearInterval(timer);
+  },20);
+}
+
+const statsObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      countUp(document.getElementById('stat1'), 2000, '+');
+      countUp(document.getElementById('stat2'), 93, 'B');
+      countUp(document.getElementById('stat3'), 3, '');
+      countUp(document.getElementById('stat4'), 30, '+');
+      statsObs.disconnect();
+    }
+  });
+},{threshold:0.3});
+
+statsObs.observe(document.querySelector('.stats-section'));
+
+// Intro overlay auto-hide  
+setTimeout(()=>{
+  const intro=document.getElementById('intro-overlay');
+  if(intro) intro.style.pointerEvents='none';
+},1500);
+</script>
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+
+<!-- Backsound -->
+<audio id="bg-audio" loop preload="auto">
+  <source src="musik-bintang.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Audio Control Button -->
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info">
+    <span class="audio-title">Bintang Relaksasi</span>
+    <span class="audio-status" id="audio-status">Memuat...</span>
+  </div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+// ====== BACKSOUND ENGINE ======
+(function(){
+  const audio = document.getElementById('bg-audio');
+  const ctrl = document.getElementById('audio-control');
+  const statusEl = document.getElementById('audio-status');
+  let isMuted = false;
+
+  // Restore mute state across pages
+  if(localStorage.getItem('stellara_muted') === 'true'){
+    isMuted = true;
+    ctrl.classList.add('muted');
+    statusEl.textContent = 'MUTED';
+  }
+
+  function tryPlay(){
+    if(isMuted) return;
+    audio.volume = 0.35;
+    audio.play().then(()=>{
+      statusEl.textContent = 'PLAYING';
+    }).catch(()=>{
+      statusEl.textContent = 'KLIK PLAY';
+    });
+  }
+
+  // Try autoplay on load
+  window.addEventListener('load', ()=> setTimeout(tryPlay, 800));
+
+  // Fallback: play on first user interaction
+  document.addEventListener('click', function onFirstClick(){
+    tryPlay();
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  window.toggleAudio = function(){
+    isMuted = !isMuted;
+    if(isMuted){
+      audio.pause();
+      ctrl.classList.add('muted');
+      statusEl.textContent = 'MUTED';
+      localStorage.setItem('stellara_muted','true');
+    } else {
+      audio.volume = 0.35;
+      audio.play();
+      ctrl.classList.remove('muted');
+      statusEl.textContent = 'PLAYING';
+      localStorage.setItem('stellara_muted','false');
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

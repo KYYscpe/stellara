@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Game Center</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--gold:#FFD700;--cyan:#00FFFF;--purple:#8B00FF;--deep:#020008;--green:#00FF88;--pink:#FF006E;--orange:#FF6B00;}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;overflow-x:hidden;min-height:100vh;animation:bodyIn .8s ease both;}
+@keyframes bodyIn{from{opacity:0;}to{opacity:1;}}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,8,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,255,255,.1);}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px #00FFFF);animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #00FFFF);}to{filter:drop-shadow(0 0 20px #8B00FF);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(0,255,255,.1);border-color:rgba(0,255,255,.3);}
+
+.hero{position:relative;z-index:1;padding:140px 48px 56px;text-align:center;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 20px;border-radius:100px;background:rgba(139,0,255,.15);border:1px solid rgba(139,0,255,.4);font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:rgba(255,255,255,.7);text-transform:uppercase;margin-bottom:28px;}
+.hero-title{font-family:'Orbitron',monospace;font-size:clamp(40px,6vw,72px);font-weight:900;background:linear-gradient(135deg,#00FFFF,#8B00FF,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:16px;filter:drop-shadow(0 0 30px rgba(0,255,255,.3));}
+.hero-sub{color:rgba(255,255,255,.5);font-size:17px;max-width:500px;margin:0 auto;}
+
+.games-section{position:relative;z-index:1;padding:60px 48px 100px;max-width:1200px;margin:0 auto;}
+.section-label{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:5px;color:rgba(0,255,255,.5);text-transform:uppercase;margin-bottom:32px;text-align:center;}
+
+.games-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;}
+
+.game-card{position:relative;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;display:flex;flex-direction:column;transition:transform .35s ease,border-color .3s,box-shadow .35s;cursor:pointer;}
+.game-card:hover{transform:translateY(-10px);border-color:var(--cc);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 50px var(--cg);}
+
+.card-top-line{height:2px;background:var(--cb);opacity:0;transition:opacity .3s;}
+.game-card:hover .card-top-line{opacity:1;}
+
+.card-banner{position:relative;height:190px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.card-banner-bg{position:absolute;inset:0;background:var(--cb);opacity:.12;}
+.card-banner-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:28px 28px;}
+.card-icon{font-size:80px;position:relative;z-index:1;filter:drop-shadow(0 0 24px var(--cs));animation:iconFloat 4s ease-in-out infinite;}
+.game-card:nth-child(2) .card-icon{animation-delay:.6s;}
+.game-card:nth-child(3) .card-icon{animation-delay:1.2s;}
+@keyframes iconFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+
+.card-tag{position:absolute;top:16px;right:16px;padding:5px 14px;border-radius:100px;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;font-weight:700;text-transform:uppercase;}
+.tag-classic{background:rgba(255,215,0,.15);border:1px solid rgba(255,215,0,.4);color:#FFD700;}
+.tag-new{background:rgba(0,255,136,.15);border:1px solid rgba(0,255,136,.4);color:#00FF88;}
+.tag-hot{background:rgba(255,0,110,.15);border:1px solid rgba(255,0,110,.4);color:#FF006E;}
+
+.card-body{padding:24px 28px 28px;flex:1;display:flex;flex-direction:column;}
+.card-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;margin-bottom:10px;letter-spacing:2px;}
+.card-desc{color:rgba(255,255,255,.5);font-size:14px;line-height:1.7;margin-bottom:20px;flex:1;}
+
+.card-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
+.meta-chip{display:flex;align-items:center;gap:5px;padding:5px 13px;border-radius:100px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.55);}
+
+.card-btn{width:100%;padding:15px;border:none;border-radius:14px;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;cursor:pointer;background:var(--cb);color:#fff;transition:all .3s;box-shadow:0 8px 30px var(--cg);text-transform:uppercase;}
+.card-btn:hover{transform:translateY(-2px);filter:brightness(1.2);}
+
+.bottom-cta{position:relative;z-index:1;text-align:center;padding:0 48px 80px;}
+.bottom-cta p{color:rgba(255,255,255,.3);font-size:13px;letter-spacing:3px;}
+
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:rgba(255,255,255,.02);}::-webkit-scrollbar-thumb{background:linear-gradient(#8B00FF,#00FFFF);border-radius:3px;}
+
+  #audio-control{position:fixed;bottom:24px;right:24px;z-index:9990;display:flex;align-items:center;gap:10px;background:rgba(2,0,8,0.75);border:1px solid rgba(0,255,255,0.25);border-radius:50px;padding:8px 16px 8px 10px;backdrop-filter:blur(12px);cursor:pointer;transition:border-color 0.3s,box-shadow 0.3s;user-select:none;}
+  #audio-control:hover{border-color:rgba(0,255,255,0.6);box-shadow:0 0 18px rgba(0,255,255,0.2);}
+  .audio-icon{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#8B00FF,#00FFFF);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;animation:audioSpin 8s linear infinite;}
+  #audio-control.muted .audio-icon{animation-play-state:paused;opacity:0.5;}
+  @keyframes audioSpin{from{filter:hue-rotate(0deg);}to{filter:hue-rotate(360deg);}}
+  .audio-info{display:flex;flex-direction:column;gap:1px;}
+  .audio-title{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;color:rgba(0,255,255,0.9);text-transform:uppercase;white-space:nowrap;}
+  .audio-status{font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
+  .audio-bars{display:flex;align-items:flex-end;gap:2px;height:14px;}
+  .audio-bar{width:3px;background:#00FFFF;border-radius:2px;animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;}
+  #audio-control.muted .audio-bar{animation:none;height:3px !important;opacity:0.3;}
+  @keyframes barBounce{from{height:3px;}to{height:var(--h,12px);}}
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs><linearGradient id="sg1" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00FFFF"/><stop offset="100%" stop-color="#8B00FF"/></linearGradient></defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg1)" stroke-width="1" fill="rgba(0,0,20,.8)" stroke-dasharray="4 3" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/></circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg1)" stroke-width="4" stroke-linecap="round" fill="none"><animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/><animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/></path>
+      <circle r="2" fill="#FFD700"><animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/></circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html" class="active">🎮 Game</a></li>
+  </ul>
+</nav>
+
+<div class="hero">
+  <div class="hero-badge">🎮 &nbsp; Game Center</div>
+  <h1 class="hero-title">STELLARA GAMES</h1>
+  <p class="hero-sub">Pilih tantanganmu dan buktikan seberapa dalam kamu mengenal alam semesta!</p>
+</div>
+
+<div class="games-section">
+  <div class="section-label">— Pilih Game —</div>
+  <div class="games-grid">
+
+    <!-- Game 1 -->
+    <div class="game-card" style="--cc:rgba(0,255,255,.45);--cg:rgba(0,255,255,.15);--cs:rgba(0,255,255,.9);--cb:linear-gradient(135deg,#8B00FF,#00FFFF);" onclick="location.href='game-quiz.html'">
+      <div class="card-top-line"></div>
+      <div class="card-banner">
+        <div class="card-banner-bg"></div>
+        <div class="card-banner-grid"></div>
+        <span class="card-icon">🚀</span>
+        <span class="card-tag tag-classic">Classic</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">SPACE QUEST</div>
+        <p class="card-desc">Jawab 10 pertanyaan tentang galaksi, bintang, dan black hole! Adu cepat dengan timer dan raih skor tertinggi.</p>
+        <div class="card-meta">
+          <span class="meta-chip">❓ 10 Soal</span>
+          <span class="meta-chip">⏱ 20s / Soal</span>
+          <span class="meta-chip">⭐ 100 Poin Max</span>
+        </div>
+        <button class="card-btn">🚀 Mulai Quest</button>
+      </div>
+    </div>
+
+    <!-- Game 2 -->
+    <div class="game-card" style="--cc:rgba(255,215,0,.45);--cg:rgba(255,215,0,.15);--cs:rgba(255,215,0,.9);--cb:linear-gradient(135deg,#FF6B00,#FFD700);" onclick="location.href='game-planet.html'">
+      <div class="card-top-line"></div>
+      <div class="card-banner">
+        <div class="card-banner-bg"></div>
+        <div class="card-banner-grid"></div>
+        <span class="card-icon">🪐</span>
+        <span class="card-tag tag-new">New</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">PLANET MATCH</div>
+        <p class="card-desc">Baca petunjuk dan tebak nama planet yang dimaksud! Semakin sedikit petunjuk yang kamu pakai, semakin besar bonusnya.</p>
+        <div class="card-meta">
+          <span class="meta-chip">🪐 8 Planet</span>
+          <span class="meta-chip">💡 Sistem Petunjuk</span>
+          <span class="meta-chip">🏅 Bonus Poin</span>
+        </div>
+        <button class="card-btn">🪐 Tebak Planet</button>
+      </div>
+    </div>
+
+    <!-- Game 3 -->
+    <div class="game-card" style="--cc:rgba(255,0,110,.45);--cg:rgba(255,0,110,.15);--cs:rgba(255,0,110,.9);--cb:linear-gradient(135deg,#FF006E,#8B00FF);" onclick="location.href='game-typing.html'">
+      <div class="card-top-line"></div>
+      <div class="card-banner">
+        <div class="card-banner-bg"></div>
+        <div class="card-banner-grid"></div>
+        <span class="card-icon">⌨️</span>
+        <span class="card-tag tag-hot">Hot</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">COSMIC TYPING</div>
+        <p class="card-desc">Ketik nama benda luar angkasa sebelum jatuh ke bumi! Kecepatan dan ketepatan adalah kuncinya. Berapa lama kamu bertahan?</p>
+        <div class="card-meta">
+          <span class="meta-chip">🌠 Endless Mode</span>
+          <span class="meta-chip">💨 Makin Cepat</span>
+          <span class="meta-chip">❤️ 3 Nyawa</span>
+        </div>
+        <button class="card-btn">⌨️ Mulai Typing</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="bottom-cta">
+  <p>✦ &nbsp; Selesaikan semua game untuk menjadi Master of the Universe &nbsp; ✦</p>
+</div>
+
+<script>
+const canvas=document.getElementById('particle-canvas'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts=Array.from({length:120},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.8+.3,c:`hsl(${200+Math.random()*160},100%,${60+Math.random()*30}%)`}));
+(function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.5;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(draw);})();
+</script>
+
+<audio id="bg-audio" loop preload="auto"><source src="musik-bintang.mp3" type="audio/mpeg"></audio>
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info"><span class="audio-title">Bintang Relaksasi</span><span class="audio-status" id="audio-status">Memuat...</span></div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  const audio=document.getElementById('bg-audio');
+  const ctrl=document.getElementById('audio-control');
+  const statusEl=document.getElementById('audio-status');
+  let isMuted=false;
+  if(localStorage.getItem('stellara_muted')==='true'){isMuted=true;ctrl.classList.add('muted');statusEl.textContent='MUTED';}
+  function tryPlay(){if(isMuted)return;audio.volume=0.35;audio.play().then(()=>{statusEl.textContent='PLAYING';}).catch(()=>{statusEl.textContent='KLIK PLAY';});}
+  window.addEventListener('load',()=>setTimeout(tryPlay,800));
+  document.addEventListener('click',function onFirstClick(){tryPlay();document.removeEventListener('click',onFirstClick);},{once:true});
+  window.toggleAudio=function(){isMuted=!isMuted;if(isMuted){audio.pause();ctrl.classList.add('muted');statusEl.textContent='MUTED';localStorage.setItem('stellara_muted','true');}else{audio.volume=0.35;audio.play();ctrl.classList.remove('muted');statusEl.textContent='PLAYING';localStorage.setItem('stellara_muted','false');}};
+})();
+</script>
+
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+</body>
+</html>

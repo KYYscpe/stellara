@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Space Quest</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--accent:#00FFFF;--purple:#8B00FF;--gold:#FFD700;--deep:#020008;--green:#00FF88;--red:#FF0055;}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;overflow-x:hidden;min-height:100vh;}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+body{animation:bodyIn .8s ease both;}
+@keyframes bodyIn{from{opacity:0;}to{opacity:1;}}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,8,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,255,255,.1);}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px #00FFFF);animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #00FFFF);}to{filter:drop-shadow(0 0 20px #8B00FF);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(0,255,255,.1);border-color:rgba(0,255,255,.3);}
+
+/* Game container */
+.game-wrap{
+  position:relative;z-index:1;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:100px 24px 60px;
+}
+
+/* ===== INTRO SCREEN ===== */
+#screen-intro{text-align:center;max-width:600px;}
+.game-title{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(40px,7vw,80px);
+  font-weight:900;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF,#FFD700);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:8px;
+  animation:titleGlow 3s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 20px rgba(0,255,255,.5));
+}
+@keyframes titleGlow{from{filter:drop-shadow(0 0 10px rgba(0,255,255,.5));}to{filter:drop-shadow(0 0 30px rgba(139,0,255,.7));}}
+.game-subtitle{font-family:'Orbitron',monospace;font-size:16px;letter-spacing:6px;color:rgba(255,255,255,.4);margin-bottom:32px;}
+.game-icon{font-size:80px;margin-bottom:24px;display:block;animation:iconBob 3s ease-in-out infinite;}
+@keyframes iconBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.intro-desc{color:rgba(255,255,255,.5);font-size:15px;line-height:1.8;margin-bottom:40px;}
+.intro-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+  margin-bottom:40px;
+}
+.intro-stat{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:20px;text-align:center;
+}
+.intro-stat-num{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;color:var(--accent);}
+.intro-stat-label{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+
+.btn-start{
+  padding:20px 60px;
+  background:linear-gradient(135deg,#8B00FF,#00FFFF);
+  border:none;border-radius:100px;
+  color:#fff;font-family:'Orbitron',monospace;font-size:16px;font-weight:700;letter-spacing:4px;
+  cursor:pointer;
+  box-shadow:0 0 40px rgba(139,0,255,.5),0 16px 40px rgba(0,0,0,.5);
+  transition:all .3s;
+  position:relative;overflow:hidden;
+}
+.btn-start::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent);opacity:0;transition:opacity .3s;}
+.btn-start:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 0 60px rgba(139,0,255,.7),0 24px 60px rgba(0,0,0,.6);}
+.btn-start:hover::before{opacity:1;}
+
+/* ===== GAME SCREEN ===== */
+#screen-game{display:none;width:100%;max-width:760px;}
+
+.game-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:32px;
+  padding:16px 24px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;
+}
+.game-progress-wrap{flex:1;margin:0 24px;}
+.game-progress-label{display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.4);margin-bottom:8px;font-family:'Orbitron',monospace;}
+.game-progress-bar{height:6px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;}
+.game-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#8B00FF,#00FFFF);border-radius:10px;transition:width .8s ease;box-shadow:0 0 10px #00FFFF;}
+.score-display{font-family:'Orbitron',monospace;font-size:24px;font-weight:900;color:var(--gold);text-align:right;}
+.score-label{font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);text-transform:uppercase;}
+.question-num{font-family:'Orbitron',monospace;font-size:12px;color:rgba(255,255,255,.4);letter-spacing:2px;}
+
+/* Timer */
+.timer-ring-wrap{position:relative;width:60px;height:60px;flex:none;}
+.timer-ring-bg{fill:none;stroke:rgba(255,255,255,.1);stroke-width:4;}
+.timer-ring-fill{fill:none;stroke:#00FFFF;stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .9s linear,stroke .5s;}
+.timer-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:18px;font-weight:900;color:#fff;}
+
+/* Question */
+.question-box{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:24px;
+  padding:40px;
+  margin-bottom:24px;
+  position:relative;overflow:hidden;
+}
+.question-category{
+  font-size:11px;letter-spacing:4px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:20px;font-weight:600;
+}
+.question-text{
+  font-size:clamp(17px,3vw,22px);
+  font-weight:600;
+  line-height:1.5;
+  color:#fff;
+}
+.question-box::before{
+  content:'';position:absolute;
+  top:-40px;right:-40px;
+  width:150px;height:150px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(139,0,255,.15),transparent 70%);
+}
+
+/* Answer options */
+.answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.answer-btn{
+  padding:20px 24px;
+  background:rgba(255,255,255,.04);
+  border:1.5px solid rgba(255,255,255,.1);
+  border-radius:16px;
+  color:rgba(255,255,255,.8);
+  font-size:15px;line-height:1.4;
+  cursor:pointer;
+  text-align:left;
+  transition:all .25s ease;
+  font-family:'Exo 2',sans-serif;
+  position:relative;overflow:hidden;
+}
+.answer-btn::before{content:'';position:absolute;inset:0;background:var(--hover-bg,transparent);opacity:0;transition:opacity .3s;}
+.answer-btn:hover:not(:disabled){
+  border-color:rgba(0,255,255,.4);
+  background:rgba(0,255,255,.06);
+  color:#fff;
+  transform:translateY(-2px);
+  box-shadow:0 8px 24px rgba(0,0,0,.3);
+}
+.answer-btn.correct{
+  background:rgba(0,255,136,.1);
+  border-color:#00FF88;
+  color:#00FF88;
+  box-shadow:0 0 20px rgba(0,255,136,.2);
+}
+.answer-btn.wrong{
+  background:rgba(255,0,85,.1);
+  border-color:#FF0055;
+  color:#FF4477;
+  box-shadow:0 0 20px rgba(255,0,85,.2);
+}
+.answer-btn:disabled{cursor:default;}
+.answer-letter{
+  display:inline-block;
+  width:26px;height:26px;
+  border-radius:50%;
+  background:rgba(255,255,255,.08);
+  font-family:'Orbitron',monospace;
+  font-size:12px;font-weight:700;
+  text-align:center;line-height:26px;
+  margin-right:12px;
+  flex:none;
+}
+
+/* Feedback */
+.feedback-bar{
+  padding:16px 24px;
+  border-radius:14px;
+  margin-bottom:20px;
+  font-size:15px;font-weight:600;
+  display:none;
+  animation:feedbackIn .3s ease;
+}
+@keyframes feedbackIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+.feedback-bar.correct{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:#00FF88;}
+.feedback-bar.wrong{background:rgba(255,0,85,.1);border:1px solid rgba(255,0,85,.3);color:#FF4477;}
+
+.btn-next{
+  width:100%;padding:16px;
+  background:linear-gradient(135deg,#8B00FF,#00B4FF);
+  border:none;border-radius:14px;
+  color:#fff;font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:3px;
+  cursor:pointer;display:none;
+  transition:all .3s;
+  box-shadow:0 8px 30px rgba(139,0,255,.3);
+}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(139,0,255,.4);}
+
+/* ===== RESULT SCREEN ===== */
+#screen-result{display:none;text-align:center;max-width:600px;}
+.result-icon{font-size:80px;margin-bottom:20px;display:block;animation:iconBob 2s ease-in-out infinite;}
+.result-title{font-family:'Orbitron',monospace;font-size:clamp(32px,5vw,56px);font-weight:900;margin-bottom:12px;}
+.result-score{
+  font-family:'Orbitron',monospace;
+  font-size:clamp(48px,8vw,96px);
+  font-weight:900;
+  background:linear-gradient(135deg,var(--gold),#FF9A50);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin:16px 0;
+  filter:drop-shadow(0 0 20px rgba(255,215,0,.4));
+}
+.result-desc{color:rgba(255,255,255,.5);font-size:16px;margin-bottom:32px;line-height:1.7;}
+.result-breakdown{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  margin-bottom:32px;
+}
+.rb-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:16px;}
+.rb-num{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;margin-bottom:4px;}
+.rb-label{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;}
+.result-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.btn-retry{padding:14px 36px;border-radius:100px;background:linear-gradient(135deg,#8B00FF,#00FFFF);color:#fff;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;border:none;cursor:pointer;transition:all .3s;box-shadow:0 8px 30px rgba(139,0,255,.3);}
+.btn-retry:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(139,0,255,.4);}
+.btn-home{padding:14px 36px;border-radius:100px;background:transparent;border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .3s;}
+.btn-home:hover{background:rgba(255,255,255,.05);color:#fff;}
+
+/* Stars burst effect */
+.burst-container{position:fixed;inset:0;pointer-events:none;z-index:9998;}
+.burst-star{position:absolute;border-radius:50%;pointer-events:none;animation:burstAnim var(--dur,.8s) ease-out var(--delay,0s) forwards;}
+@keyframes burstAnim{0%{transform:translate(-50%,-50%) scale(0);opacity:1;}100%{transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(0);opacity:0;}}
+
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:rgba(255,255,255,.02);}::-webkit-scrollbar-thumb{background:linear-gradient(#8B00FF,#00FFFF);border-radius:3px;}
+
+  /* ====== BACKSOUND CONTROL ====== */
+  #audio-control{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:9990;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(2,0,8,0.75);
+    border:1px solid rgba(0,255,255,0.25);
+    border-radius:50px;
+    padding:8px 16px 8px 10px;
+    backdrop-filter:blur(12px);
+    cursor:pointer;
+    transition:border-color 0.3s, box-shadow 0.3s;
+    user-select:none;
+  }
+  #audio-control:hover{
+    border-color:rgba(0,255,255,0.6);
+    box-shadow:0 0 18px rgba(0,255,255,0.2);
+  }
+  .audio-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#8B00FF,#00FFFF);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+    animation:audioSpin 8s linear infinite;
+  }
+  #audio-control.muted .audio-icon{
+    animation-play-state:paused;
+    opacity:0.5;
+  }
+  @keyframes audioSpin{
+    from{filter:hue-rotate(0deg);}
+    to{filter:hue-rotate(360deg);}
+  }
+  .audio-info{
+    display:flex;flex-direction:column;gap:1px;
+  }
+  .audio-title{
+    font-family:'Orbitron',monospace;
+    font-size:9px;
+    letter-spacing:2px;
+    color:rgba(0,255,255,0.9);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .audio-status{
+    font-size:9px;
+    letter-spacing:1px;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .audio-bars{
+    display:flex;align-items:flex-end;gap:2px;height:14px;
+  }
+  .audio-bar{
+    width:3px;
+    background:var(--cyan,#00FFFF);
+    border-radius:2px;
+    animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;
+  }
+  #audio-control.muted .audio-bar{
+    animation:none;
+    height:3px !important;
+    opacity:0.3;
+  }
+  @keyframes barBounce{
+    from{height:3px;}
+    to{height:var(--h,12px);}
+  }
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs><linearGradient id="sg4" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00FFFF"/><stop offset="100%" stop-color="#8B00FF"/></linearGradient></defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg4)" stroke-width="1" fill="rgba(0,0,20,.8)" stroke-dasharray="4 3" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/></circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg4)" stroke-width="4" stroke-linecap="round" fill="none"><animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/><animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/></path>
+      <circle r="2" fill="#FFD700"><animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/></circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html" class="active">🎮 Quest</a></li>
+  </ul>
+</nav>
+
+<div class="burst-container" id="burst-container"></div>
+
+<div class="game-wrap">
+
+  <!-- INTRO SCREEN -->
+  <div id="screen-intro">
+    <span class="game-icon">🚀</span>
+    <h1 class="game-title">SPACE QUEST</h1>
+    <div class="game-subtitle">UJIAN ALAM SEMESTA</div>
+    <p class="intro-desc">Uji pengetahuanmu tentang galaksi, bintang, dan black hole! Setiap soal diberi waktu 20 detik. Jawab dengan benar untuk mendapatkan poin!</p>
+    <div class="intro-stats">
+      <div class="intro-stat"><div class="intro-stat-num">10</div><div class="intro-stat-label">Soal</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">20s</div><div class="intro-stat-label">Per Soal</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">100</div><div class="intro-stat-label">Poin Max</div></div>
+    </div>
+    <button class="btn-start" onclick="startGame()">🚀 MULAI QUEST</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game">
+    <div class="game-header">
+      <div>
+        <div class="question-num" id="q-num">Pertanyaan 1 / 10</div>
+        <div class="score-label">Progress</div>
+        <div class="game-progress-wrap" style="margin:8px 0 0 0;">
+          <div class="game-progress-bar"><div class="game-progress-fill" id="prog-fill"></div></div>
+        </div>
+      </div>
+      <div style="margin:0 20px;">
+        <div class="timer-ring-wrap">
+          <svg width="60" height="60" viewBox="0 0 60 60">
+            <circle class="timer-ring-bg" cx="30" cy="30" r="26"/>
+            <circle class="timer-ring-fill" id="timer-ring" cx="30" cy="30" r="26" stroke-dasharray="163.4" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-text" id="timer-text">20</div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="score-display" id="score-display">0</div>
+        <div class="score-label">⭐ Poin</div>
+      </div>
+    </div>
+
+    <div class="question-box">
+      <div class="question-category" id="q-category">🌌 Galaksi</div>
+      <div class="question-text" id="q-text">Pertanyaan loading...</div>
+    </div>
+
+    <div class="answers-grid" id="answers-grid"></div>
+
+    <div class="feedback-bar" id="feedback-bar"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">PERTANYAAN BERIKUTNYA →</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result">
+    <span class="result-icon" id="result-icon">🏆</span>
+    <h2 class="result-title" id="result-title">LUAR BIASA!</h2>
+    <div class="result-score" id="result-score">850</div>
+    <p class="result-desc" id="result-desc">Kamu adalah penjelajah sejati alam semesta!</p>
+    <div class="result-breakdown">
+      <div class="rb-item"><div class="rb-num" id="rb-correct" style="color:#00FF88;">0</div><div class="rb-label">Benar</div></div>
+      <div class="rb-item"><div class="rb-num" id="rb-wrong" style="color:#FF0055;">0</div><div class="rb-label">Salah</div></div>
+      <div class="rb-item"><div class="rb-num" id="rb-time" style="color:#FFD700;">0s</div><div class="rb-label">Waktu Rata-rata</div></div>
+    </div>
+    <div class="result-btns">
+      <button class="btn-retry" onclick="restartGame()">🔄 MAIN LAGI</button>
+      <a href="game.html" class="btn-home">← Game Lain</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Particles
+const canvas=document.getElementById('particle-canvas'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts=Array.from({length:100},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.8+.3,c:`hsl(${200+Math.random()*160},100%,${60+Math.random()*30}%)`}));
+(function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.6;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(draw);})();
+
+// ===== QUESTIONS DATA =====
+const ALL_QUESTIONS = [
+  {cat:'🌌 Galaksi',q:'Galaksi apa yang menjadi rumah bagi Tata Surya kita?',opts:['Galaksi Andromeda','Galaksi Bima Sakti','Galaksi Triangulum','Galaksi Sombrero'],ans:1},
+  {cat:'🌌 Galaksi',q:'Berapa perkiraan jumlah galaksi di alam semesta yang dapat kita amati?',opts:['10 miliar','500 miliar','2 triliun','10 triliun'],ans:2},
+  {cat:'💥 Big Bang',q:'Berapa usia alam semesta yang diperkirakan ilmuwan saat ini?',opts:['4,6 miliar tahun','13,8 miliar tahun','20 miliar tahun','100 juta tahun'],ans:1},
+  {cat:'⭐ Bintang',q:'Proses apa yang membuat bintang bersinar?',opts:['Pembakaran biasa','Reaksi kimia','Fusi nuklir','Fisi nuklir'],ans:2},
+  {cat:'⭐ Bintang',q:'Apa yang terjadi pada Matahari kita sekitar 5 miliar tahun lagi?',opts:['Menjadi neutron star','Menjadi black hole','Menjadi raksasa merah','Langsung padam'],ans:2},
+  {cat:'🕳️ Black Hole',q:'Apa yang dimaksud dengan "event horizon" pada black hole?',opts:['Batas di mana cahaya tidak bisa lolos','Inti dari black hole','Cincin cahaya di sekitar black hole','Lapisan terluar black hole'],ans:0},
+  {cat:'🕳️ Black Hole',q:'Siapa ilmuwan yang memprediksi bahwa black hole dapat memancarkan radiasi perlahan?',opts:['Albert Einstein','Stephen Hawking','Carl Sagan','Neil deGrasse Tyson'],ans:1},
+  {cat:'🌌 Galaksi',q:'Apa nama lubang hitam supermasif di pusat galaksi Bima Sakti?',opts:['M87*','Cygnus X-1','Sagittarius A*','TON 618'],ans:2},
+  {cat:'⭐ Bintang',q:'Apa yang dihasilkan dalam inti bintang semasa hidupnya?',opts:['Helium dari fusi hidrogen','Hidrogen dari fisi helium','Karbon dari fisi oksigen','Besi dari fusi timbal'],ans:0},
+  {cat:'💥 Fenomena',q:'Apa nama efek di mana objek yang jatuh ke black hole tertarik memanjang seperti mie?',opts:['Gravitational lensing','Spaghettification','Accretion','Hawking effect'],ans:1},
+  {cat:'🌌 Galaksi',q:'Galaksi tipe apa yang dimiliki Bima Sakti?',opts:['Elips','Ireguler','Spiral berpalang','Lentikular'],ans:2},
+  {cat:'⭐ Bintang',q:'Bintang dengan warna apa yang paling panas?',opts:['Merah','Kuning','Putih','Biru'],ans:3},
+  {cat:'🕳️ Black Hole',q:'Kapan pertama kali manusia berhasil memotret black hole?',opts:['2015','2017','2019','2022'],ans:2},
+  {cat:'💥 Big Bang',q:'Apa nama partikel bermuatan yang bergabung membentuk atom pertama dalam sejarah alam semesta?',opts:['Neutron dan elektron','Proton dan elektron','Neutron dan proton','Quark dan gluon'],ans:1},
+  {cat:'🌌 Galaksi',q:'Dalam berapa juta tahun Bima Sakti dan Andromeda diperkirakan akan bertabrakan?',opts:['1 miliar tahun','2 miliar tahun','4,5 miliar tahun','10 miliar tahun'],ans:2},
+];
+
+let questions=[], currentQ=0, score=0, correctCount=0, wrongCount=0;
+let timerInterval=null, timeLeft=20, totalTime=0;
+const TIMER_MAX=20, POINTS_PER_CORRECT=100, CIRCUMFERENCE=163.4;
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-.5);}
+
+function startGame(){
+  questions = shuffle(ALL_QUESTIONS).slice(0,10);
+  currentQ=0; score=0; correctCount=0; wrongCount=0; totalTime=0;
+  document.getElementById('screen-intro').style.display='none';
+  document.getElementById('screen-game').style.display='block';
+  document.getElementById('screen-result').style.display='none';
+  showQuestion();
+}
+
+function showQuestion(){
+  const q=questions[currentQ];
+  const letters=['A','B','C','D'];
+  
+  document.getElementById('q-num').textContent=`Pertanyaan ${currentQ+1} / ${questions.length}`;
+  document.getElementById('q-category').textContent=q.cat;
+  document.getElementById('q-text').textContent=q.q;
+  document.getElementById('prog-fill').style.width=((currentQ/questions.length)*100)+'%';
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('feedback-bar').style.display='none';
+  document.getElementById('btn-next').style.display='none';
+  
+  const grid=document.getElementById('answers-grid');
+  grid.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='answer-btn';
+    btn.innerHTML=`<span class="answer-letter">${letters[i]}</span>${opt}`;
+    btn.onclick=()=>checkAnswer(i,btn,q.ans);
+    grid.appendChild(btn);
+  });
+  
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft=TIMER_MAX;
+  updateTimerUI();
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    totalTime++;
+    updateTimerUI();
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      timeUp();
+    }
+  },1000);
+}
+
+function updateTimerUI(){
+  const t=document.getElementById('timer-text');
+  const ring=document.getElementById('timer-ring');
+  t.textContent=timeLeft;
+  const offset=CIRCUMFERENCE*(1-timeLeft/TIMER_MAX);
+  ring.style.strokeDashoffset=offset;
+  
+  if(timeLeft<=5){ring.style.stroke='#FF0055';t.style.color='#FF0055';}
+  else if(timeLeft<=10){ring.style.stroke='#FFD700';t.style.color='#FFD700';}
+  else{ring.style.stroke='#00FFFF';t.style.color='#fff';}
+}
+
+function checkAnswer(idx,btn,correct){
+  clearInterval(timerInterval);
+  const btns=document.querySelectorAll('.answer-btn');
+  btns.forEach(b=>b.disabled=true);
+  
+  const fb=document.getElementById('feedback-bar');
+  
+  if(idx===correct){
+    if(window.stellaraSound) window.stellaraSound.playCorrect();
+    btn.classList.add('correct');
+    btns[correct].classList.add('correct');
+    const pts=Math.round(POINTS_PER_CORRECT*(timeLeft/TIMER_MAX));
+    score+=pts;
+    correctCount++;
+    fb.className='feedback-bar correct';
+    fb.innerHTML=`✅ <strong>Benar!</strong> +${pts} poin${timeLeft>15?' (Bonus Cepat! ⚡)':''}`;
+    burstEffect(true);
+  } else {
+    if(window.stellaraSound) window.stellaraSound.playWrong();
+    btn.classList.add('wrong');
+    btns[correct].classList.add('correct');
+    wrongCount++;
+    fb.className='feedback-bar wrong';
+    fb.innerHTML=`❌ <strong>Salah.</strong> Jawaban yang benar: <strong>${questions[currentQ].opts[correct]}</strong>`;
+    burstEffect(false);
+  }
+  
+  fb.style.display='block';
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('btn-next').style.display='block';
+}
+
+function timeUp(){
+  const q=questions[currentQ];
+  const btns=document.querySelectorAll('.answer-btn');
+  btns.forEach(b=>b.disabled=true);
+  btns[q.ans].classList.add('correct');
+  wrongCount++;
+  
+  const fb=document.getElementById('feedback-bar');
+  fb.className='feedback-bar wrong';
+  fb.innerHTML=`⏰ <strong>Waktu Habis!</strong> Jawaban yang benar: <strong>${q.opts[q.ans]}</strong>`;
+  fb.style.display='block';
+  document.getElementById('btn-next').style.display='block';
+  burstEffect(false);
+}
+
+function nextQuestion(){
+  currentQ++;
+  if(currentQ>=questions.length){endGame();return;}
+  showQuestion();
+}
+
+function endGame(){
+  document.getElementById('screen-game').style.display='none';
+  document.getElementById('screen-result').style.display='block';
+  
+  const pct=score/(POINTS_PER_CORRECT*questions.length);
+  let icon='🚀',title='PENJELAJAH BARU',desc='Terus belajar dan kamu akan menguasai alam semesta!';
+  
+  if(pct>=0.9){icon='🏆';title='MAESTRO KOSMIK!';desc='Luar biasa! Kamu benar-benar menguasai alam semesta!';}
+  else if(pct>=0.7){icon='⭐';title='ASTRONOM HANDAL!';desc='Kamu memiliki pengetahuan yang sangat bagus tentang alam semesta!';}
+  else if(pct>=0.5){icon='🌌';title='PENJELAJAH BINTANG';desc='Pengetahuanmu cukup baik! Pelajari lagi materi untuk skor lebih tinggi.';}
+  else{icon='🔭';title='PEMULA KOSMIK';desc='Yuk baca lagi materinya! Alam semesta menyimpan banyak misteri menakjubkan.';}
+  
+  document.getElementById('result-icon').textContent=icon;
+  document.getElementById('result-title').textContent=title;
+  document.getElementById('result-score').textContent=score;
+  document.getElementById('result-desc').textContent=desc;
+  document.getElementById('rb-correct').textContent=correctCount;
+  document.getElementById('rb-wrong').textContent=wrongCount;
+  document.getElementById('rb-time').textContent=Math.round(totalTime/questions.length)+'s';
+  
+  // Big celebration burst
+  if(pct>=0.7) bigBurst();
+}
+
+function restartGame(){
+  document.getElementById('screen-result').style.display='none';
+  document.getElementById('screen-intro').style.display='block';
+}
+
+// Burst effects
+function burstEffect(correct){
+  const container=document.getElementById('burst-container');
+  const colors=correct?['#00FF88','#00FFFF','#FFD700']:['#FF0055','#FF6600','#FF4477'];
+  for(let i=0;i<12;i++){
+    const star=document.createElement('div');
+    star.className='burst-star';
+    const size=4+Math.random()*8;
+    const angle=Math.random()*Math.PI*2;
+    const dist=50+Math.random()*100;
+    const x=window.innerWidth/2,y=window.innerHeight/2;
+    star.style.cssText=`
+      left:${x}px;top:${y}px;
+      width:${size}px;height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      --tx:${Math.cos(angle)*dist}px;
+      --ty:${Math.sin(angle)*dist}px;
+      --dur:${0.5+Math.random()*.5}s;
+      --delay:${Math.random()*.2}s;
+      box-shadow:0 0 6px currentColor;
+    `;
+    container.appendChild(star);
+    setTimeout(()=>star.remove(),1000);
+  }
+}
+
+function bigBurst(){
+  for(let j=0;j<3;j++){
+    setTimeout(()=>{
+      const container=document.getElementById('burst-container');
+      const cx=window.innerWidth/2, cy=window.innerHeight/2;
+      for(let i=0;i<30;i++){
+        const star=document.createElement('div');
+        star.className='burst-star';
+        const size=3+Math.random()*10;
+        const angle=Math.random()*Math.PI*2;
+        const dist=100+Math.random()*300;
+        const colors=['#FFD700','#FF9A50','#00FFFF','#8B00FF','#00FF88'];
+        star.style.cssText=`
+          left:${cx+Math.random()*200-100}px;top:${cy+Math.random()*100-50}px;
+          width:${size}px;height:${size}px;
+          background:${colors[Math.floor(Math.random()*colors.length)]};
+          --tx:${Math.cos(angle)*dist}px;
+          --ty:${Math.sin(angle)*dist-200}px;
+          --dur:${1+Math.random()}s;
+          --delay:${Math.random()*.3}s;
+          box-shadow:0 0 8px currentColor;
+          border-radius:50%;
+        `;
+        container.appendChild(star);
+        setTimeout(()=>star.remove(),1500);
+      }
+    },j*400);
+  }
+}
+</script>
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+
+<!-- Backsound -->
+<audio id="bg-audio" loop preload="auto">
+  <source src="musik-bintang.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Audio Control Button -->
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info">
+    <span class="audio-title">Bintang Relaksasi</span>
+    <span class="audio-status" id="audio-status">Memuat...</span>
+  </div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+// ====== BACKSOUND ENGINE ======
+(function(){
+  const audio = document.getElementById('bg-audio');
+  const ctrl = document.getElementById('audio-control');
+  const statusEl = document.getElementById('audio-status');
+  let isMuted = false;
+
+  // Restore mute state across pages
+  if(localStorage.getItem('stellara_muted') === 'true'){
+    isMuted = true;
+    ctrl.classList.add('muted');
+    statusEl.textContent = 'MUTED';
+  }
+
+  function tryPlay(){
+    if(isMuted) return;
+    audio.volume = 0.35;
+    audio.play().then(()=>{
+      statusEl.textContent = 'PLAYING';
+    }).catch(()=>{
+      statusEl.textContent = 'KLIK PLAY';
+    });
+  }
+
+  // Try autoplay on load
+  window.addEventListener('load', ()=> setTimeout(tryPlay, 800));
+
+  // Fallback: play on first user interaction
+  document.addEventListener('click', function onFirstClick(){
+    tryPlay();
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  window.toggleAudio = function(){
+    isMuted = !isMuted;
+    if(isMuted){
+      audio.pause();
+      ctrl.classList.add('muted');
+      statusEl.textContent = 'MUTED';
+      localStorage.setItem('stellara_muted','true');
+    } else {
+      audio.volume = 0.35;
+      audio.play();
+      ctrl.classList.remove('muted');
+      statusEl.textContent = 'PLAYING';
+      localStorage.setItem('stellara_muted','false');
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

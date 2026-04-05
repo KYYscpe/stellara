@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Galaksi & Alam Semesta</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --accent:#8B00FF;
+  --accent2:#00FFFF;
+  --deep:#020008;
+  --gold:#FFD700;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;overflow-x:hidden;}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+/* Page enter */
+body{animation:bodyIn 0.8s ease both;}
+@keyframes bodyIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+/* Nav */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:16px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(2,0,8,0.92);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid rgba(139,0,255,0.15);
+}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px var(--accent));animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #8B00FF);}to{filter:drop-shadow(0 0 20px #00FFFF);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,0.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all 0.3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(139,0,255,0.12);border-color:rgba(139,0,255,0.4);text-shadow:0 0 10px var(--accent);}
+.back-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 20px;border-radius:100px;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.6);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;transition:all 0.3s;}
+.back-btn:hover{background:rgba(255,255,255,0.05);color:#fff;}
+
+/* Hero section */
+.page-hero{
+  min-height:65vh;
+  display:flex;align-items:center;
+  position:relative;overflow:hidden;
+  padding:120px 48px 80px;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 60%,rgba(139,0,255,0.35) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 40% at 85% 20%,rgba(0,80,255,0.2) 0%,transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%,rgba(2,0,20,0.95) 0%,var(--deep) 70%);
+  animation:heroBgAnim 12s ease-in-out infinite alternate;
+}
+@keyframes heroBgAnim{from{background-position:0 0;}to{background-position:10px 20px;}}
+.hero-img-wrap{
+  position:absolute;right:0;top:0;bottom:0;
+  width:50%;
+  overflow:hidden;
+}
+.hero-img{
+  width:100%;height:100%;
+  object-fit:cover;
+  opacity:0.35;
+  filter:saturate(1.5) hue-rotate(-20deg);
+  animation:imgFloat 10s ease-in-out infinite;
+}
+@keyframes imgFloat{0%,100%{transform:scale(1.05);}50%{transform:scale(1);}}
+.hero-img-wrap::after{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--deep) 30%,transparent 70%);
+}
+.page-hero-content{position:relative;z-index:2;max-width:650px;}
+.breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:24px;font-size:12px;letter-spacing:3px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
+.breadcrumb a{color:rgba(139,0,255,0.8);text-decoration:none;transition:color 0.3s;}
+.breadcrumb a:hover{color:#8B00FF;}
+.page-num{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--accent);margin-bottom:16px;}
+.page-title{font-family:'Orbitron',monospace;font-size:clamp(36px,5vw,72px);font-weight:900;line-height:1;margin-bottom:20px;}
+.page-title span{display:block;}
+.t-white{color:#fff;text-shadow:0 0 40px rgba(255,255,255,0.2);}
+.t-purple{background:linear-gradient(135deg,#b56cff,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 20px rgba(139,0,255,0.5));}
+.page-desc{color:rgba(255,255,255,0.5);font-size:17px;line-height:1.8;margin-bottom:36px;font-weight:300;}
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{padding:6px 16px;border-radius:100px;background:rgba(139,0,255,0.15);border:1px solid rgba(139,0,255,0.3);color:#b56cff;font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+
+/* Content area */
+.content-wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:80px 48px;}
+
+/* Sections */
+.content-section{margin-bottom:80px;}
+.content-section.reveal{opacity:0;transform:translateY(40px);transition:all 0.8s ease;}
+.content-section.visible{opacity:1;transform:translateY(0);}
+
+.section-label{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:32px;
+}
+.section-label::before{
+  content:'';
+  flex:none;
+  width:40px;height:3px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+  border-radius:2px;
+}
+.section-label h2{
+  font-family:'Orbitron',monospace;
+  font-size:24px;font-weight:700;
+  color:#fff;
+}
+
+/* Text content */
+.prose p{
+  color:rgba(255,255,255,0.65);
+  font-size:16px;line-height:1.9;
+  margin-bottom:20px;
+  font-weight:300;
+}
+.prose strong{color:#fff;font-weight:600;}
+.prose .highlight{
+  padding:2px 8px;
+  background:rgba(139,0,255,0.2);
+  border-radius:4px;
+  color:#b56cff;
+}
+
+/* Info box */
+.info-box{
+  background:rgba(139,0,255,0.08);
+  border:1px solid rgba(139,0,255,0.25);
+  border-left:4px solid var(--accent);
+  border-radius:12px;
+  padding:24px 28px;
+  margin:32px 0;
+  position:relative;overflow:hidden;
+}
+.info-box::before{
+  content:'';
+  position:absolute;top:-50%;right:-50%;
+  width:200%;height:200%;
+  background:radial-gradient(circle,rgba(139,0,255,0.06) 0%,transparent 60%);
+  animation:rotateBg 20s linear infinite;
+}
+@keyframes rotateBg{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.info-box-icon{font-size:28px;margin-bottom:12px;}
+.info-box p{color:rgba(255,255,255,0.7);font-size:15px;line-height:1.8;margin:0;position:relative;z-index:1;}
+
+/* Image grid */
+.img-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0;}
+.img-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0;}
+.grid-img-wrap{
+  border-radius:16px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.08);
+  position:relative;
+  cursor:pointer;
+  transition:transform 0.4s ease,box-shadow 0.4s ease;
+}
+.grid-img-wrap:hover{transform:scale(1.03);box-shadow:0 20px 40px rgba(0,0,0,0.5),0 0 0 1px rgba(139,0,255,0.3);}
+.grid-img-wrap img{width:100%;height:200px;object-fit:cover;display:block;transition:filter 0.4s;}
+.grid-img-wrap:hover img{filter:brightness(1.1) saturate(1.3);}
+.img-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:16px;
+  background:linear-gradient(transparent,rgba(0,0,0,0.8));
+  font-size:12px;letter-spacing:2px;color:rgba(255,255,255,0.7);
+  text-transform:uppercase;
+}
+
+/* Fact cards */
+.fact-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+  margin:32px 0;
+}
+.fact-card{
+  background:rgba(255,255,255,0.02);
+  border:1px solid rgba(255,255,255,0.07);
+  border-radius:16px;padding:24px;
+  text-align:center;
+  transition:all 0.3s ease;
+  position:relative;overflow:hidden;
+}
+.fact-card::after{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 100%,rgba(139,0,255,0.15),transparent 60%);
+  opacity:0;transition:opacity 0.3s;
+}
+.fact-card:hover{
+  border-color:rgba(139,0,255,0.3);
+  transform:translateY(-4px);
+  box-shadow:0 20px 40px rgba(0,0,0,0.4),0 0 30px rgba(139,0,255,0.15);
+}
+.fact-card:hover::after{opacity:1;}
+.fact-icon{font-size:36px;margin-bottom:12px;display:block;}
+.fact-num{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;color:var(--accent);margin-bottom:6px;}
+.fact-label{font-size:13px;color:rgba(255,255,255,0.5);letter-spacing:1px;}
+
+/* Timeline */
+.timeline{position:relative;padding-left:32px;margin:32px 0;}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--accent),transparent);}
+.timeline-item{position:relative;margin-bottom:32px;}
+.timeline-item::before{
+  content:'';
+  position:absolute;left:-28px;top:6px;
+  width:12px;height:12px;
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 12px var(--accent);
+}
+.timeline-title{font-family:'Orbitron',monospace;font-size:15px;font-weight:700;margin-bottom:8px;color:var(--accent2);}
+.timeline-text{color:rgba(255,255,255,0.55);font-size:14px;line-height:1.7;}
+
+/* Interactive orbit */
+.orbit-demo{
+  width:100%;height:400px;
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+  margin:40px 0;
+  border-radius:20px;
+  overflow:hidden;
+  background:rgba(0,0,20,0.5);
+  border:1px solid rgba(255,255,255,0.06);
+}
+.orbit-canvas-wrap{position:absolute;inset:0;}
+.orbit-label{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:rgba(255,255,255,0.3);text-transform:uppercase;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);}
+
+/* Nav bottom */
+.nav-bottom{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:40px 48px;max-width:1100px;margin:0 auto;
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+.nav-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:14px 28px;border-radius:100px;
+  text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:600;
+  transition:all 0.3s ease;
+}
+.nav-btn-prev{color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.1);}
+.nav-btn-prev:hover{color:#fff;background:rgba(255,255,255,0.05);}
+.nav-btn-next{
+  background:linear-gradient(135deg,var(--accent),#00B4FF);
+  color:#fff;
+  box-shadow:0 8px 30px rgba(139,0,255,0.3);
+}
+.nav-btn-next:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(139,0,255,0.4);}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:rgba(255,255,255,0.02);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--accent),#00FFFF);border-radius:3px;}
+
+  /* ====== BACKSOUND CONTROL ====== */
+  #audio-control{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:9990;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(2,0,8,0.75);
+    border:1px solid rgba(0,255,255,0.25);
+    border-radius:50px;
+    padding:8px 16px 8px 10px;
+    backdrop-filter:blur(12px);
+    cursor:pointer;
+    transition:border-color 0.3s, box-shadow 0.3s;
+    user-select:none;
+  }
+  #audio-control:hover{
+    border-color:rgba(0,255,255,0.6);
+    box-shadow:0 0 18px rgba(0,255,255,0.2);
+  }
+  .audio-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#8B00FF,#00FFFF);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+    animation:audioSpin 8s linear infinite;
+  }
+  #audio-control.muted .audio-icon{
+    animation-play-state:paused;
+    opacity:0.5;
+  }
+  @keyframes audioSpin{
+    from{filter:hue-rotate(0deg);}
+    to{filter:hue-rotate(360deg);}
+  }
+  .audio-info{
+    display:flex;flex-direction:column;gap:1px;
+  }
+  .audio-title{
+    font-family:'Orbitron',monospace;
+    font-size:9px;
+    letter-spacing:2px;
+    color:rgba(0,255,255,0.9);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .audio-status{
+    font-size:9px;
+    letter-spacing:1px;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .audio-bars{
+    display:flex;align-items:flex-end;gap:2px;height:14px;
+  }
+  .audio-bar{
+    width:3px;
+    background:var(--cyan,#00FFFF);
+    border-radius:2px;
+    animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;
+  }
+  #audio-control.muted .audio-bar{
+    animation:none;
+    height:3px !important;
+    opacity:0.3;
+  }
+  @keyframes barBounce{
+    from{height:3px;}
+    to{height:var(--h,12px);}
+  }
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs>
+        <linearGradient id="sg" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00FFFF"/>
+          <stop offset="100%" stop-color="#8B00FF"/>
+        </linearGradient>
+      </defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg)" stroke-width="1" fill="rgba(0,0,20,0.8)" stroke-dasharray="4 3" opacity="0.6">
+        <animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/>
+      </circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg)" stroke-width="4" stroke-linecap="round" fill="none">
+        <animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/>
+      </path>
+      <circle cx="26" cy="26" r="2" fill="#00FFFF">
+        <animateMotion dur="3s" repeatCount="indefinite" path="M0,0 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/>
+      </circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html" class="active">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html">🎮 Quest</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="page-hero">
+  <div class="hero-bg"></div>
+  <div class="hero-img-wrap">
+    <img class="hero-img"
+      src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=1200&q=90"
+      alt="Galaksi"
+      onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/NGC_4414_%28NASA-med%29.jpg/1200px-NGC_4414_%28NASA-med%29.jpg'"
+    />
+  </div>
+  <div class="page-hero-content">
+    <div class="breadcrumb">
+      <a href="dashboard.html">Beranda</a>
+      <span>/</span>
+      <span>Materi 01</span>
+    </div>
+    <div class="page-num">✦ MATERI 01 / 03</div>
+    <h1 class="page-title">
+      <span class="t-white">GALAKSI &</span>
+      <span class="t-purple">ALAM SEMESTA</span>
+    </h1>
+    <p class="page-desc">Dari Bima Sakti yang kita huni hingga triliunan galaksi di luar sana — eksplorasi skala terbesar yang pernah ada di alam semesta.</p>
+    <div class="tags">
+      <span class="tag">🌌 Galaksi</span>
+      <span class="tag">💫 Big Bang</span>
+      <span class="tag">🔭 Astronomi</span>
+      <span class="tag">⚡ Ekspansi</span>
+    </div>
+  </div>
+</section>
+
+<!-- CONTENT -->
+<div class="content-wrap">
+
+  <!-- Fakta cepat -->
+  <div class="content-section reveal">
+    <div class="fact-grid">
+      <div class="fact-card">
+        <span class="fact-icon">🌌</span>
+        <div class="fact-num">2 Triliun</div>
+        <div class="fact-label">Galaksi di Alam Semesta</div>
+      </div>
+      <div class="fact-card">
+        <span class="fact-icon">⭐</span>
+        <div class="fact-num">400 Miliar</div>
+        <div class="fact-label">Bintang di Bima Sakti</div>
+      </div>
+      <div class="fact-card">
+        <span class="fact-icon">📏</span>
+        <div class="fact-num">93 Miliar</div>
+        <div class="fact-label">Tahun Cahaya Luas Alam Semesta</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apa itu galaksi -->
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Apa Itu Galaksi?</h2></div>
+    <div class="prose">
+      <p>Galaksi adalah <strong>sistem bintang yang sangat besar</strong>, terdiri dari miliaran hingga triliunan bintang, gas, debu, dan materi gelap yang terikat oleh gravitasi. Nama "galaksi" berasal dari bahasa Yunani <em>galaxias</em>, yang berarti "jalur susu" — mengacu pada tampilan Bima Sakti di langit malam.</p>
+      <p>Alam semesta yang dapat kita amati mengandung sekitar <span class="highlight">2 triliun galaksi</span>. Setiap galaksi memiliki bentuk, ukuran, dan sejarah yang unik. Beberapa galaksi kecil hanya memiliki beberapa juta bintang, sementara galaksi raksasa seperti IC 1101 mengandung lebih dari <strong>100 triliun bintang</strong>.</p>
+    </div>
+
+    <div class="img-grid-2">
+      <div class="grid-img-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/NGC_4414_%28NASA-med%29.jpg/600px-NGC_4414_%28NASA-med%29.jpg" alt="Galaksi Spiral" onerror="this.src='https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600&q=80'"/>
+        <div class="img-caption">NGC 4414 — Galaksi Spiral</div>
+      </div>
+      <div class="grid-img-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Hubble_ultra_deep_field.jpg/600px-Hubble_ultra_deep_field.jpg" alt="Hubble Deep Field" onerror="this.src='https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=600&q=80'"/>
+        <div class="img-caption">Hubble Ultra Deep Field</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jenis galaksi -->
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Jenis-Jenis Galaksi</h2></div>
+    <div class="prose">
+      <p>Edwin Hubble pada tahun 1926 mengklasifikasikan galaksi ke dalam tiga tipe utama berdasarkan bentuk visualnya:</p>
+    </div>
+
+    <div class="fact-grid">
+      <div class="fact-card">
+        <span class="fact-icon">🌀</span>
+        <div class="fact-num">Spiral</div>
+        <div class="fact-label">Memiliki lengan spiral melingkar dari inti. Bima Sakti termasuk tipe ini.</div>
+      </div>
+      <div class="fact-card">
+        <span class="fact-icon">🟠</span>
+        <div class="fact-num">Elips</div>
+        <div class="fact-label">Berbentuk oval hingga bulat, berisi bintang tua, sedikit gas dan debu.</div>
+      </div>
+      <div class="fact-card">
+        <span class="fact-icon">🔶</span>
+        <div class="fact-num">Ireguler</div>
+        <div class="fact-label">Tidak memiliki bentuk jelas, sering hasil tabrakan dua galaksi.</div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-icon">🔭</div>
+      <p><strong>Fakta Menarik:</strong> Galaksi Bima Sakti dan galaksi Andromeda sedang bergerak saling mendekati dengan kecepatan sekitar <strong>110 km per detik</strong>. Keduanya diperkirakan akan bertabrakan dan bergabung dalam sekitar <strong>4,5 miliar tahun</strong> lagi!</p>
+    </div>
+  </div>
+
+  <!-- Big Bang & Ekspansi -->
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Big Bang & Asal Usul Alam Semesta</h2></div>
+    <div class="prose">
+      <p>Teori <strong>Big Bang</strong> adalah penjelasan ilmiah paling diterima tentang asal usul alam semesta. Sekitar <span class="highlight">13,8 miliar tahun yang lalu</span>, seluruh materi, energi, ruang, dan waktu bermula dari satu titik yang sangat padat dan panas yang kemudian mengembang dengan sangat cepat.</p>
+      <p>Setelah Big Bang, alam semesta terus mengembang. Pada tahun 1929, <strong>Edwin Hubble</strong> menemukan bahwa galaksi-galaksi saling menjauh dari satu sama lain — bukti bahwa alam semesta terus berkembang. Yang mengejutkan, ekspansi ini bahkan semakin cepat, didorong oleh kekuatan misterius yang disebut <span class="highlight">Energi Gelap</span>.</p>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-title">0 Detik — Singularitas</div>
+        <div class="timeline-text">Seluruh alam semesta dimulai dari titik tak terbatas, panas dan padat.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">10⁻³² Detik — Inflasi Kosmik</div>
+        <div class="timeline-text">Alam semesta mengembang lebih cepat dari kecepatan cahaya dalam waktu sangat singkat.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">380.000 Tahun — Atom Pertama</div>
+        <div class="timeline-text">Elektron bergabung dengan proton membentuk atom hidrogen pertama. Alam semesta menjadi transparan.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">200–500 Juta Tahun — Bintang Pertama</div>
+        <div class="timeline-text">Bintang-bintang generasi pertama (Populasi III) mulai terbentuk dan menyinari alam semesta.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">1 Miliar Tahun — Galaksi Awal</div>
+        <div class="timeline-text">Bintang-bintang berkumpul membentuk galaksi pertama di alam semesta muda.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-title">13,8 Miliar Tahun — Sekarang</div>
+        <div class="timeline-text">Alam semesta terus mengembang, dipercepat oleh energi gelap yang belum sepenuhnya dipahami.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Galaksi Bima Sakti -->
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Rumah Kita: Bima Sakti</h2></div>
+    <div class="prose">
+      <p>Galaksi Bima Sakti adalah rumah kita — galaksi spiral berpalang yang berdiameter sekitar <strong>100.000 tahun cahaya</strong>. Matahari kita berada di lengan spiral Orion, sekitar 26.000 tahun cahaya dari pusat galaksi.</p>
+      <p>Di pusat Bima Sakti terdapat lubang hitam supermasif bernama <span class="highlight">Sagittarius A*</span> dengan massa 4 juta kali massa Matahari. Pada tahun 2022, ilmuwan Event Horizon Telescope berhasil mengabadikan foto pertama dari Sagittarius A*!</p>
+    </div>
+
+    <div class="img-grid-3">
+      <div class="grid-img-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/ESO-VLT-Laser-phot-0a-99.jpg/400px-ESO-VLT-Laser-phot-0a-99.jpg" alt="Bima Sakti" onerror="this.src='https://images.unsplash.com/photo-1475274047050-1d0c0975c63e?w=400&q=80'"/>
+        <div class="img-caption">Bima Sakti dari Bumi</div>
+      </div>
+      <div class="grid-img-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Milky_Way_IR_Spitzer.jpg/400px-Milky_Way_IR_Spitzer.jpg" alt="Infrared" onerror="this.src='https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?w=400&q=80'"/>
+        <div class="img-caption">Infrared View — Spitzer</div>
+      </div>
+      <div class="grid-img-wrap">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Milky_Way_Night_Sky_Black_Rock_Desert_Nevada.jpg/400px-Milky_Way_Night_Sky_Black_Rock_Desert_Nevada.jpg" alt="Milky Way Night" onerror="this.src='https://images.unsplash.com/photo-1494548162494-384bba4ab999?w=400&q=80'"/>
+        <div class="img-caption">Bima Sakti di Langit Malam</div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-icon">⚠️</div>
+      <p>Meski Bima Sakti memiliki ratusan miliar bintang, jarak antar bintang sangat jauh sehingga jika kita bisa mengecilkan Matahari menjadi sebesar bola golf, bintang terdekat (Proxima Centauri) akan berada sejauh <strong>4.200 km</strong> darinya!</p>
+    </div>
+  </div>
+
+  <!-- Interactive demo -->
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Simulasi Interaktif: Sistem Galaksi</h2></div>
+    <div class="orbit-demo">
+      <canvas id="orbitCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+      <div class="orbit-label">Hover untuk berinteraksi ✦ Simulasi Galaksi Spiral</div>
+    </div>
+  </div>
+
+</div><!-- end content-wrap -->
+
+<!-- Bottom navigation -->
+<div class="nav-bottom">
+  <a href="dashboard.html" class="nav-btn nav-btn-prev">← Kembali</a>
+  <a href="materi2.html" class="nav-btn nav-btn-next">Materi Berikutnya: Bintang →</a>
+</div>
+
+<script>
+// Particles
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts = Array.from({length:80},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.3,c:`hsl(${220+Math.random()*100},100%,70%)`}));
+(function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.7;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;requestAnimationFrame(draw);
+})();
+
+// Scroll reveal
+const revs=document.querySelectorAll('.reveal');
+new IntersectionObserver((en)=>en.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1}).observe;
+revs.forEach(r=>new IntersectionObserver((en)=>en.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1}).observe(r));
+
+// Orbit canvas — galaxy simulation
+const oc = document.getElementById('orbitCanvas');
+const octx = oc.getContext('2d');
+function resizeOC(){oc.width=oc.offsetWidth;oc.height=oc.offsetHeight;}
+resizeOC();
+window.addEventListener('resize',resizeOC);
+
+const stars = [];
+for(let i=0;i<400;i++){
+  const arm = Math.floor(Math.random()*4);
+  const t = Math.pow(Math.random(),0.5);
+  const angle = arm*(Math.PI/2) + t*3 + (Math.random()-.5)*.5;
+  const r = 20+t*Math.min(oc.width,oc.height)*0.42;
+  stars.push({
+    baseAngle: angle,
+    r: r + (Math.random()-.5)*30,
+    speed: 0.0003 + (1/(r+1))*0.01,
+    size: Math.random()*1.5+.3,
+    brightness: Math.random()*0.8+0.2,
+    hue: 200+Math.random()*120
+  });
+}
+
+let rot=0,mouseInfluence=0;
+oc.addEventListener('mousemove',e=>{
+  const rect=oc.getBoundingClientRect();
+  const cx=oc.width/2, cy=oc.height/2;
+  const dx=e.clientX-rect.left-cx, dy=e.clientY-rect.top-cy;
+  mouseInfluence = Math.sqrt(dx*dx+dy*dy)/(Math.min(oc.width,oc.height)*0.5);
+});
+oc.addEventListener('mouseleave',()=>{mouseInfluence=0;});
+
+function drawOrbit(){
+  if(!oc.width) return requestAnimationFrame(drawOrbit);
+  const cx=oc.width/2, cy=oc.height/2;
+  
+  octx.clearRect(0,0,oc.width,oc.height);
+  
+  // Dark background with glow
+  const grad = octx.createRadialGradient(cx,cy,0,cx,cy,Math.min(oc.width,oc.height)*0.5);
+  grad.addColorStop(0,'rgba(30,0,80,0.4)');
+  grad.addColorStop(1,'rgba(2,0,8,0)');
+  octx.fillStyle=grad;
+  octx.fillRect(0,0,oc.width,oc.height);
+
+  rot += 0.001 + mouseInfluence*0.003;
+
+  stars.forEach(s=>{
+    const a = s.baseAngle + rot*s.speed*800;
+    const x = cx + Math.cos(a)*s.r;
+    const y = cy + Math.sin(a)*s.r*0.4; // flatten for perspective
+    
+    octx.globalAlpha = s.brightness*(0.6+Math.sin(Date.now()*0.001+s.r)*0.2);
+    octx.fillStyle = `hsl(${s.hue},100%,80%)`;
+    octx.beginPath();
+    octx.arc(x,y,s.size,0,Math.PI*2);
+    octx.fill();
+  });
+
+  // Core glow
+  const coreGrad = octx.createRadialGradient(cx,cy,0,cx,cy,40);
+  coreGrad.addColorStop(0,'rgba(255,200,100,0.9)');
+  coreGrad.addColorStop(0.3,'rgba(200,100,255,0.4)');
+  coreGrad.addColorStop(1,'transparent');
+  octx.globalAlpha=1;
+  octx.fillStyle=coreGrad;
+  octx.beginPath();
+  octx.arc(cx,cy,40,0,Math.PI*2);
+  octx.fill();
+
+  requestAnimationFrame(drawOrbit);
+}
+drawOrbit();
+</script>
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+
+<!-- Backsound -->
+<audio id="bg-audio" loop preload="auto">
+  <source src="musik-bintang.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Audio Control Button -->
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info">
+    <span class="audio-title">Bintang Relaksasi</span>
+    <span class="audio-status" id="audio-status">Memuat...</span>
+  </div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+// ====== BACKSOUND ENGINE ======
+(function(){
+  const audio = document.getElementById('bg-audio');
+  const ctrl = document.getElementById('audio-control');
+  const statusEl = document.getElementById('audio-status');
+  let isMuted = false;
+
+  // Restore mute state across pages
+  if(localStorage.getItem('stellara_muted') === 'true'){
+    isMuted = true;
+    ctrl.classList.add('muted');
+    statusEl.textContent = 'MUTED';
+  }
+
+  function tryPlay(){
+    if(isMuted) return;
+    audio.volume = 0.35;
+    audio.play().then(()=>{
+      statusEl.textContent = 'PLAYING';
+    }).catch(()=>{
+      statusEl.textContent = 'KLIK PLAY';
+    });
+  }
+
+  // Try autoplay on load
+  window.addEventListener('load', ()=> setTimeout(tryPlay, 800));
+
+  // Fallback: play on first user interaction
+  document.addEventListener('click', function onFirstClick(){
+    tryPlay();
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  window.toggleAudio = function(){
+    isMuted = !isMuted;
+    if(isMuted){
+      audio.pause();
+      ctrl.classList.add('muted');
+      statusEl.textContent = 'MUTED';
+      localStorage.setItem('stellara_muted','true');
+    } else {
+      audio.volume = 0.35;
+      audio.play();
+      ctrl.classList.remove('muted');
+      statusEl.textContent = 'PLAYING';
+      localStorage.setItem('stellara_muted','false');
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

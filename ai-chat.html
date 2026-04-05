@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — AI Assistant</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --gold:#FFD700;
+  --cyan:#00FFFF;
+  --purple:#8B00FF;
+  --deep:#020008;
+  --neon-blue:#00B4FF;
+  --pink:#FF006E;
+  --orange:#FF6B00;
+}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--deep);
+  color:#fff;
+  font-family:'Exo 2',sans-serif;
+  overflow-x:hidden;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ===== CANVAS PARTICLES ===== */
+#particle-canvas{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ===== INTRO OVERLAY ===== */
+#intro-overlay{
+  position:fixed;inset:0;
+  background:radial-gradient(circle,#1a0033 0%,#000 70%);
+  z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  animation:introFade 1s ease 0.3s forwards;
+  pointer-events:none;
+}
+@keyframes introFade{0%{opacity:1;}100%{opacity:0;pointer-events:none;}}
+
+/* ===== CUSTOM CURSOR ===== */
+.custom-cursor{
+  position:fixed;
+  width:20px;height:20px;
+  border:2px solid var(--cyan);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:99999;
+  transition:transform 0.1s ease, border-color 0.3s;
+  transform:translate(-50%,-50%);
+}
+.custom-cursor::after{
+  content:'';
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:6px;height:6px;
+  background:var(--cyan);
+  border-radius:50%;
+}
+
+/* ===== NAVBAR ===== */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:1000;
+  padding:16px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(2,0,8,0.95) 0%,transparent 100%);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,255,255,0.08);
+}
+
+.nav-logo{
+  display:flex;align-items:center;gap:14px;
+  cursor:pointer;
+  text-decoration:none;
+}
+
+.s-logo-wrap{position:relative;width:52px;height:52px;}
+.s-logo-svg{
+  width:52px;height:52px;
+  animation:sRotateGlow 6s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px var(--cyan));
+}
+@keyframes sRotateGlow{
+  0%{filter:drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,255,0.3));}
+  33%{filter:drop-shadow(0 0 16px var(--purple)) drop-shadow(0 0 32px rgba(139,0,255,0.4));}
+  66%{filter:drop-shadow(0 0 16px var(--gold)) drop-shadow(0 0 32px rgba(255,215,0,0.3));}
+  100%{filter:drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,255,0.3));}
+}
+
+.s-logo-ring{
+  position:absolute;inset:-6px;
+  border-radius:50%;
+  border:1.5px solid transparent;
+  animation:ringAnim 4s linear infinite;
+}
+.s-logo-ring::before{
+  content:'';
+  position:absolute;inset:0;
+  border-radius:50%;
+  border:1.5px solid var(--cyan);
+  animation:ringBlink 2s ease-in-out infinite;
+  opacity:0.5;
+}
+@keyframes ringAnim{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes ringBlink{0%,100%{opacity:0.3;}50%{opacity:1;}}
+
+.s-logo-orb{
+  position:absolute;
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--cyan);
+  top:-3px; left:50%;
+  transform:translateX(-50%);
+  box-shadow:0 0 10px var(--cyan);
+  animation:orbPulse 2s ease-in-out infinite;
+}
+@keyframes orbPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.8);}}
+
+.nav-brand{
+  font-family:'Orbitron',monospace;
+  font-size:20px;
+  font-weight:900;
+  letter-spacing:6px;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.nav-links{
+  display:flex;gap:8px;
+  list-style:none;
+}
+.nav-links a{
+  display:block;
+  padding:9px 22px;
+  border-radius:100px;
+  color:rgba(255,255,255,0.6);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  font-weight:600;
+  transition:all 0.3s ease;
+  position:relative;
+  border:1px solid transparent;
+}
+.nav-links a:hover,
+.nav-links a.active{
+  color:#fff;
+  background:rgba(0,255,255,0.08);
+  border-color:rgba(0,255,255,0.3);
+  text-shadow:0 0 10px var(--cyan);
+}
+
+/* ===== MAIN LAYOUT ===== */
+main{
+  position:relative;
+  z-index:1;
+  padding-top:90px;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+}
+
+/* ===== AI CHAT HEADER ===== */
+.ai-header{
+  text-align:center;
+  padding:24px 20px 12px;
+  flex-shrink:0;
+}
+
+.ai-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:rgba(0,255,255,0.06);
+  border:1px solid rgba(0,255,255,0.2);
+  border-radius:100px;
+  padding:6px 18px;
+  font-size:11px;
+  letter-spacing:3px;
+  color:var(--cyan);
+  font-family:'Orbitron',monospace;
+  margin-bottom:14px;
+  text-transform:uppercase;
+}
+.ai-badge .pulse-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:var(--cyan);
+  animation:pulseDot 1.5s ease-in-out infinite;
+  box-shadow:0 0 8px var(--cyan);
+}
+@keyframes pulseDot{
+  0%,100%{transform:scale(1);opacity:1;}
+  50%{transform:scale(1.5);opacity:0.5;}
+}
+
+.ai-title{
+  font-family:'Orbitron',monospace;
+  font-size:28px;
+  font-weight:900;
+  letter-spacing:4px;
+  background:linear-gradient(135deg,#00FFFF,#8B00FF,#FFD700);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:6px;
+}
+
+.ai-subtitle{
+  font-size:13px;
+  color:rgba(255,255,255,0.4);
+  letter-spacing:2px;
+}
+
+/* ===== CHAT CONTAINER ===== */
+.chat-wrapper{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  max-width:860px;
+  width:100%;
+  margin:0 auto;
+  padding:0 20px 20px;
+  overflow:hidden;
+}
+
+/* ===== MESSAGES AREA ===== */
+#messages-area{
+  flex:1;
+  overflow-y:auto;
+  padding:16px 4px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(0,255,255,0.2) transparent;
+}
+#messages-area::-webkit-scrollbar{width:4px;}
+#messages-area::-webkit-scrollbar-track{background:transparent;}
+#messages-area::-webkit-scrollbar-thumb{background:rgba(0,255,255,0.2);border-radius:4px;}
+
+/* ===== WELCOME STATE ===== */
+.welcome-state{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  flex:1;
+  gap:20px;
+  padding:20px 0;
+}
+
+.ai-orb{
+  width:100px;height:100px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#8B00FF,#020008);
+  box-shadow:
+    0 0 40px rgba(139,0,255,0.5),
+    0 0 80px rgba(0,255,255,0.2),
+    inset 0 0 30px rgba(0,255,255,0.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:38px;
+  animation:orbFloat 3s ease-in-out infinite;
+  position:relative;
+}
+.ai-orb::before{
+  content:'';
+  position:absolute;
+  inset:-8px;
+  border-radius:50%;
+  border:1px solid rgba(0,255,255,0.3);
+  animation:ringAnim 4s linear infinite;
+}
+.ai-orb::after{
+  content:'';
+  position:absolute;
+  inset:-16px;
+  border-radius:50%;
+  border:1px dashed rgba(139,0,255,0.2);
+  animation:ringAnim 8s linear infinite reverse;
+}
+@keyframes orbFloat{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-10px);}
+}
+
+.welcome-title{
+  font-family:'Orbitron',monospace;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:3px;
+  color:#fff;
+  text-align:center;
+}
+.welcome-desc{
+  font-size:14px;
+  color:rgba(255,255,255,0.45);
+  text-align:center;
+  line-height:1.7;
+  max-width:420px;
+}
+
+/* Suggestion chips */
+.suggestions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+  max-width:560px;
+}
+.suggestion-chip{
+  background:rgba(0,255,255,0.05);
+  border:1px solid rgba(0,255,255,0.2);
+  border-radius:100px;
+  padding:10px 18px;
+  font-size:13px;
+  color:rgba(255,255,255,0.7);
+  cursor:pointer;
+  transition:all 0.3s;
+  display:flex;align-items:center;gap:7px;
+}
+.suggestion-chip:hover{
+  background:rgba(0,255,255,0.1);
+  border-color:rgba(0,255,255,0.5);
+  color:#fff;
+  transform:translateY(-2px);
+  box-shadow:0 4px 20px rgba(0,255,255,0.15);
+}
+
+/* ===== MESSAGE BUBBLES ===== */
+.message{
+  display:flex;
+  gap:12px;
+  animation:msgIn 0.35s ease;
+  max-width:100%;
+}
+@keyframes msgIn{
+  from{opacity:0;transform:translateY(12px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+.message.user{flex-direction:row-reverse;}
+
+.msg-avatar{
+  width:38px;height:38px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  flex-shrink:0;
+  position:relative;
+}
+.msg-avatar.ai-avatar{
+  background:radial-gradient(circle,#8B00FF,#020008);
+  border:1px solid rgba(0,255,255,0.3);
+  box-shadow:0 0 16px rgba(139,0,255,0.4);
+}
+.msg-avatar.user-avatar{
+  background:linear-gradient(135deg,#00B4FF,#00FFFF);
+  border:1px solid rgba(0,255,255,0.4);
+  box-shadow:0 0 16px rgba(0,255,255,0.3);
+}
+
+.msg-content{max-width:78%;}
+
+.msg-name{
+  font-size:11px;
+  letter-spacing:2px;
+  font-family:'Orbitron',monospace;
+  margin-bottom:6px;
+  opacity:0.5;
+}
+.message.user .msg-name{text-align:right;}
+
+.msg-bubble{
+  padding:14px 18px;
+  border-radius:16px;
+  font-size:14px;
+  line-height:1.7;
+  position:relative;
+}
+
+.ai-bubble{
+  background:rgba(139,0,255,0.08);
+  border:1px solid rgba(139,0,255,0.25);
+  border-top-left-radius:4px;
+  color:rgba(255,255,255,0.88);
+}
+.ai-bubble::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,255,0.3),transparent);
+  border-radius:16px 16px 0 0;
+}
+
+.user-bubble{
+  background:rgba(0,180,255,0.1);
+  border:1px solid rgba(0,180,255,0.3);
+  border-top-right-radius:4px;
+  color:rgba(255,255,255,0.9);
+}
+.message.user .msg-content{align-items:flex-end;display:flex;flex-direction:column;}
+
+/* ===== TYPING INDICATOR ===== */
+.typing-indicator{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  padding:14px 18px;
+}
+.typing-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:var(--cyan);
+  animation:typingBounce 1.2s ease-in-out infinite;
+  opacity:0.6;
+}
+.typing-dot:nth-child(2){animation-delay:0.2s;}
+.typing-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes typingBounce{
+  0%,80%,100%{transform:translateY(0);}
+  40%{transform:translateY(-8px);}
+}
+
+/* ===== INPUT AREA ===== */
+.input-area{
+  flex-shrink:0;
+  padding-top:12px;
+  position:relative;
+}
+
+.input-wrap{
+  display:flex;
+  align-items:flex-end;
+  gap:10px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(0,255,255,0.2);
+  border-radius:16px;
+  padding:12px 14px;
+  transition:border-color 0.3s, box-shadow 0.3s;
+  position:relative;
+  overflow:hidden;
+}
+.input-wrap::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,255,0.3),transparent);
+}
+.input-wrap:focus-within{
+  border-color:rgba(0,255,255,0.45);
+  box-shadow:0 0 24px rgba(0,255,255,0.08),0 0 0 1px rgba(0,255,255,0.1);
+}
+
+#chat-input{
+  flex:1;
+  background:transparent;
+  border:none;
+  outline:none;
+  color:#fff;
+  font-family:'Exo 2',sans-serif;
+  font-size:14px;
+  line-height:1.6;
+  resize:none;
+  max-height:140px;
+  min-height:24px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(0,255,255,0.2) transparent;
+}
+#chat-input::placeholder{color:rgba(255,255,255,0.25);}
+#chat-input::-webkit-scrollbar{width:3px;}
+#chat-input::-webkit-scrollbar-thumb{background:rgba(0,255,255,0.2);border-radius:3px;}
+
+.send-btn{
+  width:42px;height:42px;
+  border-radius:12px;
+  background:linear-gradient(135deg,#8B00FF,#00FFFF);
+  border:none;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+  transition:all 0.3s;
+  flex-shrink:0;
+  position:relative;
+  overflow:hidden;
+}
+.send-btn:hover{
+  transform:scale(1.05);
+  box-shadow:0 0 20px rgba(0,255,255,0.4);
+}
+.send-btn:active{transform:scale(0.95);}
+.send-btn:disabled{
+  opacity:0.4;
+  cursor:not-allowed;
+  transform:none;
+}
+
+.clear-btn{
+  width:36px;height:36px;
+  border-radius:10px;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.1);
+  color:rgba(255,255,255,0.35);
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;
+  transition:all 0.3s;
+  flex-shrink:0;
+}
+.clear-btn:hover{
+  border-color:rgba(255,100,100,0.4);
+  color:rgba(255,100,100,0.7);
+  background:rgba(255,100,100,0.05);
+}
+
+.input-footer{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:8px;
+  padding:0 2px;
+}
+.input-hint{
+  font-size:11px;
+  color:rgba(255,255,255,0.2);
+  letter-spacing:1px;
+}
+.model-tag{
+  font-size:10px;
+  letter-spacing:2px;
+  color:rgba(0,255,255,0.35);
+  font-family:'Orbitron',monospace;
+  display:flex;align-items:center;gap:5px;
+}
+.model-tag::before{
+  content:'';
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--cyan);
+  opacity:0.5;
+  animation:pulseDot 2s ease-in-out infinite;
+}
+
+/* ===== ERROR STATE ===== */
+.error-msg{
+  background:rgba(255,50,50,0.08);
+  border:1px solid rgba(255,50,50,0.25);
+  border-radius:12px;
+  padding:12px 16px;
+  font-size:13px;
+  color:rgba(255,150,150,0.9);
+  display:flex;align-items:center;gap:8px;
+}
+
+/* ===== FOOTER ===== */
+footer{
+  position:relative;z-index:1;
+  text-align:center;
+  padding:12px;
+  font-size:10px;
+  letter-spacing:2px;
+  color:rgba(255,255,255,0.12);
+  font-family:'Orbitron',monospace;
+  text-transform:uppercase;
+  border-top:1px solid rgba(255,255,255,0.04);
+}
+
+/* ===== MOBILE RESPONSIVE ===== */
+@media(max-width:768px){
+  nav{padding:12px 20px;}
+  .nav-links{display:none;}
+  .ai-title{font-size:20px;}
+  .msg-content{max-width:88%;}
+  .chat-wrapper{padding:0 12px 16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Intro overlay -->
+<div id="intro-overlay"></div>
+
+<!-- Custom cursor -->
+<div class="custom-cursor" id="custom-cursor"></div>
+
+<!-- Particle canvas -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Navbar -->
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <div class="s-logo-wrap">
+      <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="26" cy="26" r="24" stroke="url(#g1)" stroke-width="1.5" fill="rgba(2,0,8,0.8)"/>
+        <text x="26" y="33" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="22" font-weight="900" fill="url(#g2)">S</text>
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="52" y2="52"><stop offset="0%" stop-color="#00FFFF"/><stop offset="100%" stop-color="#8B00FF"/></linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="52" y2="52"><stop offset="0%" stop-color="#00FFFF"/><stop offset="50%" stop-color="#8B00FF"/><stop offset="100%" stop-color="#FFD700"/></linearGradient>
+        </defs>
+      </svg>
+      <div class="s-logo-ring"><div class="s-logo-orb"></div></div>
+    </div>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html">🎮 Game</a></li>
+    <li><a href="ai-chat.html" class="active">🤖 AI</a></li>
+  </ul>
+</nav>
+
+<main>
+  <div class="ai-header">
+    <div class="ai-badge">
+      <span class="pulse-dot"></span>
+      STELLARA AI — ONLINE
+    </div>
+    <h1 class="ai-title">NOVA AI</h1>
+    <p class="ai-subtitle">Asisten Kecerdasan Buatan Alam Semesta</p>
+  </div>
+
+  <div class="chat-wrapper">
+    <div id="messages-area">
+      <!-- Welcome state -->
+      <div class="welcome-state" id="welcome-state">
+        <div class="ai-orb">🌌</div>
+        <div class="welcome-title">SELAMAT DATANG DI NOVA AI</div>
+        <p class="welcome-desc">
+          Saya adalah asisten AI STELLARA yang siap menjawab pertanyaan seputar alam semesta, galaksi, bintang, black hole, dan segala misteri kosmos.
+        </p>
+        <div class="suggestions">
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">🌌 Apa itu galaksi Bima Sakti?</div>
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">⭐ Bagaimana bintang terbentuk?</div>
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">🕳️ Apa yang terjadi di dalam black hole?</div>
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">🪐 Planet mana yang paling besar?</div>
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">🚀 Apakah ada kehidupan di luar angkasa?</div>
+          <div class="suggestion-chip" onclick="sendSuggestion(this)">☀️ Seberapa besar ukuran Matahari?</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <button class="clear-btn" onclick="clearChat()" title="Hapus percakapan">🗑️</button>
+        <textarea
+          id="chat-input"
+          placeholder="Tanyakan sesuatu tentang alam semesta..."
+          rows="1"
+          onkeydown="handleKeyDown(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Kirim">
+          ➤
+        </button>
+      </div>
+      <div class="input-footer">
+        <span class="input-hint">Enter untuk kirim · Shift+Enter untuk baris baru</span>
+        <span class="model-tag">GPT-4o MINI</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>STELLARA © 2024 — EDUKASI ALAM SEMESTA — NOVA AI POWERED BY OPENAI</footer>
+
+<script>
+// ===== CONFIG =====
+// Memanggil backend API kita sendiri di Vercel (aman, API key tidak terlihat)
+const API_ENDPOINT = '/api/chat';
+const SYSTEM_PROMPT = `Kamu adalah NOVA AI, asisten kecerdasan buatan milik STELLARA — platform edukasi alam semesta berbahasa Indonesia. 
+
+Kepribadianmu:
+- Antusias, informatif, dan ramah
+- Menggunakan bahasa Indonesia yang baik dan mudah dipahami
+- Sesekali menggunakan emoji luar angkasa untuk membuat respons lebih menarik
+- Menjelaskan konsep kompleks dengan analogi sederhana
+
+Spesialisasi utamamu:
+- Galaksi, tata surya, dan benda langit
+- Bintang, nebula, supernova
+- Black hole dan fenomena gravitasi ekstrem
+- Sejarah eksplorasi luar angkasa
+- Fakta-fakta menarik tentang alam semesta
+
+Bila ditanya hal di luar topik luar angkasa, tetap jawab dengan baik namun arahkan kembali ke topik yang lebih relevan dengan STELLARA.`;
+
+// ===== STATE =====
+let messages = [];
+let isLoading = false;
+
+// ===== PARTICLE CANVAS =====
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+for(let i = 0; i < 120; i++){
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.8 + 0.2,
+    opacity: Math.random() * 0.6 + 0.1,
+    speed: Math.random() * 0.3 + 0.05,
+    twinkleSpeed: 0.005 + Math.random() * 0.015,
+    twinklePhase: Math.random() * Math.PI * 2
+  });
+}
+
+function drawParticles(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.twinklePhase += p.twinkleSpeed;
+    const alpha = p.opacity * (0.5 + 0.5 * Math.sin(p.twinklePhase));
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.fill();
+    p.y -= p.speed;
+    if(p.y < -5) p.y = canvas.height + 5;
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ===== CUSTOM CURSOR =====
+const cursor = document.getElementById('custom-cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+
+// ===== AUTO RESIZE TEXTAREA =====
+function autoResize(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+// ===== KEY HANDLER =====
+function handleKeyDown(e){
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ===== SEND SUGGESTION =====
+function sendSuggestion(el){
+  const text = el.textContent.trim().replace(/^[🌌⭐🕳️🪐🚀☀️]\s*/,'');
+  document.getElementById('chat-input').value = text;
+  sendMessage();
+}
+
+// ===== CLEAR CHAT =====
+function clearChat(){
+  if(isLoading) return;
+  messages = [];
+  const area = document.getElementById('messages-area');
+  area.innerHTML = `
+    <div class="welcome-state" id="welcome-state">
+      <div class="ai-orb">🌌</div>
+      <div class="welcome-title">SELAMAT DATANG DI NOVA AI</div>
+      <p class="welcome-desc">
+        Saya adalah asisten AI STELLARA yang siap menjawab pertanyaan seputar alam semesta, galaksi, bintang, black hole, dan segala misteri kosmos.
+      </p>
+      <div class="suggestions">
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🌌 Apa itu galaksi Bima Sakti?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">⭐ Bagaimana bintang terbentuk?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🕳️ Apa yang terjadi di dalam black hole?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🪐 Planet mana yang paling besar?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🚀 Apakah ada kehidupan di luar angkasa?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">☀️ Seberapa besar ukuran Matahari?</div>
+      </div>
+    </div>`;
+}
+
+// ===== ADD MESSAGE TO UI =====
+function addMessage(role, content){
+  const welcome = document.getElementById('welcome-state');
+  if(welcome) welcome.remove();
+
+  const area = document.getElementById('messages-area');
+  const isUser = role === 'user';
+
+  const msg = document.createElement('div');
+  msg.className = `message ${isUser ? 'user' : 'ai'}`;
+  msg.innerHTML = `
+    <div class="msg-avatar ${isUser ? 'user-avatar' : 'ai-avatar'}">${isUser ? '👤' : '🤖'}</div>
+    <div class="msg-content">
+      <div class="msg-name">${isUser ? 'KAMU' : 'NOVA AI'}</div>
+      <div class="msg-bubble ${isUser ? 'user-bubble' : 'ai-bubble'}" id="bubble-${Date.now()}">${formatContent(content)}</div>
+    </div>`;
+  area.appendChild(msg);
+  area.scrollTop = area.scrollHeight;
+  return msg;
+}
+
+// ===== FORMAT CONTENT =====
+function formatContent(text){
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code style="background:rgba(0,255,255,0.1);padding:2px 6px;border-radius:4px;font-size:12px;">$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+// ===== SHOW TYPING =====
+function showTyping(){
+  const welcome = document.getElementById('welcome-state');
+  if(welcome) welcome.remove();
+
+  const area = document.getElementById('messages-area');
+  const typing = document.createElement('div');
+  typing.className = 'message ai';
+  typing.id = 'typing-indicator';
+  typing.innerHTML = `
+    <div class="msg-avatar ai-avatar">🤖</div>
+    <div class="msg-content">
+      <div class="msg-name">NOVA AI</div>
+      <div class="msg-bubble ai-bubble">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  area.appendChild(typing);
+  area.scrollTop = area.scrollHeight;
+}
+
+function removeTyping(){
+  const t = document.getElementById('typing-indicator');
+  if(t) t.remove();
+}
+
+// ===== SEND MESSAGE =====
+async function sendMessage(){
+  if(isLoading) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+
+  isLoading = true;
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  // Add user message
+  messages.push({ role: 'user', content: text });
+  addMessage('user', text);
+
+  // Show typing
+  showTyping();
+
+  try {
+    const response = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messages: messages,
+        system: SYSTEM_PROMPT
+      })
+    });
+
+    if(!response.ok){
+      const err = await response.json();
+      throw new Error(err.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const reply = data.reply;
+
+    removeTyping();
+    messages.push({ role: 'assistant', content: reply });
+    addMessage('ai', reply);
+
+  } catch(err) {
+    removeTyping();
+    const area = document.getElementById('messages-area');
+    const errEl = document.createElement('div');
+    errEl.className = 'error-msg';
+    errEl.innerHTML = `⚠️ <span>Gagal terhubung ke NOVA AI: ${err.message}. Periksa koneksi internet Anda.</span>`;
+    area.appendChild(errEl);
+    area.scrollTop = area.scrollHeight;
+    // Remove user message from history on error
+    messages.pop();
+  } finally {
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+}
+
+// ===== SOUND ENGINE (matches STELLARA style) =====
+(function(){
+  let audioCtx = null;
+  function getCtx(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+  function unlock(){ try{ const c=getCtx(); if(c.state==='suspended') c.resume(); }catch(e){} }
+
+  function playHover(){
+    try{
+      const c=getCtx();
+      const osc=c.createOscillator(), gain=c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type='sine';
+      osc.frequency.setValueAtTime(880,c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200,c.currentTime+0.08);
+      gain.gain.setValueAtTime(0.06,c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.12);
+      osc.start(c.currentTime); osc.stop(c.currentTime+0.12);
+    }catch(e){}
+  }
+
+  function playClick(){
+    try{
+      const c=getCtx();
+      const osc=c.createOscillator(), gain=c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type='sine';
+      osc.frequency.setValueAtTime(200,c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(60,c.currentTime+0.15);
+      gain.gain.setValueAtTime(0.15,c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.18);
+      osc.start(c.currentTime); osc.stop(c.currentTime+0.18);
+    }catch(e){}
+  }
+
+  document.querySelectorAll('button, .suggestion-chip, .nav-links a, .clear-btn, .send-btn').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{ unlock(); playHover(); });
+    el.addEventListener('click',()=>{ unlock(); playClick(); });
+  });
+
+  // Re-attach for dynamically added chips
+  setTimeout(()=>{
+    document.querySelectorAll('.suggestion-chip').forEach(el=>{
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached='true';
+      el.addEventListener('mouseenter',()=>{ unlock(); playHover(); });
+      el.addEventListener('click',()=>{ unlock(); playClick(); });
+    });
+  }, 500);
+})();
+
+// Focus input on load
+window.addEventListener('load', ()=> document.getElementById('chat-input').focus());
+</script>
+</body>
+</html>

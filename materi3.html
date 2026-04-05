@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Black Hole & Fenomena Ekstrem</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--accent:#FF6B00;--accent2:#FFD700;--deep:#020008;--red:#FF0040;}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;overflow-x:hidden;}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+body{animation:bodyIn .8s ease both;}
+@keyframes bodyIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,8,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(255,107,0,.15);}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px #FF6B00);animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #FF6B00);}to{filter:drop-shadow(0 0 20px #FFD700);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(255,107,0,.12);border-color:rgba(255,107,0,.4);}
+.page-hero{min-height:65vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:120px 48px 80px;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 15% 60%,rgba(255,50,0,.3) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 85% 20%,rgba(139,0,255,.2) 0%,transparent 60%),radial-gradient(ellipse 100% 100% at 50% 50%,rgba(20,0,0,.95) 0%,var(--deep) 70%);}
+.hero-img-wrap{position:absolute;right:0;top:0;bottom:0;width:50%;overflow:hidden;}
+.hero-img{width:100%;height:100%;object-fit:cover;opacity:.4;filter:saturate(1.8) hue-rotate(180deg);}
+.hero-img-wrap::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--deep) 30%,transparent 70%);}
+.page-hero-content{position:relative;z-index:2;max-width:650px;}
+.breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:24px;font-size:12px;letter-spacing:3px;color:rgba(255,255,255,.4);text-transform:uppercase;}
+.breadcrumb a{color:rgba(255,107,0,.8);text-decoration:none;}
+.page-num{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--accent);margin-bottom:16px;}
+.page-title{font-family:'Orbitron',monospace;font-size:clamp(36px,5vw,72px);font-weight:900;line-height:1;margin-bottom:20px;}
+.t-white{color:#fff;}
+.t-red{background:linear-gradient(135deg,#FF6B00,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 20px rgba(255,107,0,.6));}
+.page-desc{color:rgba(255,255,255,.5);font-size:17px;line-height:1.8;margin-bottom:36px;font-weight:300;}
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{padding:6px 16px;border-radius:100px;background:rgba(255,107,0,.15);border:1px solid rgba(255,107,0,.3);color:#FF9A50;font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+.content-wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:80px 48px;}
+.content-section{margin-bottom:80px;}
+.content-section.reveal{opacity:0;transform:translateY(40px);transition:all .8s ease;}
+.content-section.visible{opacity:1;transform:translateY(0);}
+.section-label{display:flex;align-items:center;gap:12px;margin-bottom:32px;}
+.section-label::before{content:'';flex:none;width:40px;height:3px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+.section-label h2{font-family:'Orbitron',monospace;font-size:24px;font-weight:700;color:#fff;}
+.prose p{color:rgba(255,255,255,.65);font-size:16px;line-height:1.9;margin-bottom:20px;font-weight:300;}
+.prose strong{color:#fff;}
+.prose .highlight{padding:2px 8px;background:rgba(255,107,0,.2);border-radius:4px;color:#FF9A50;}
+.info-box{background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.25);border-left:4px solid var(--accent);border-radius:12px;padding:24px 28px;margin:32px 0;}
+.info-box-icon{font-size:28px;margin-bottom:12px;}
+.info-box p{color:rgba(255,255,255,.7);font-size:15px;line-height:1.8;margin:0;}
+.fact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0;}
+.fact-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:24px;text-align:center;transition:all .3s;position:relative;overflow:hidden;}
+.fact-card:hover{border-color:rgba(255,107,0,.3);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,.4),0 0 30px rgba(255,107,0,.15);}
+.fact-icon{font-size:36px;margin-bottom:12px;display:block;}
+.fact-num{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--accent);margin-bottom:6px;}
+.fact-label{font-size:13px;color:rgba(255,255,255,.5);letter-spacing:1px;line-height:1.5;}
+.img-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0;}
+.grid-img-wrap{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.08);position:relative;transition:transform .4s,box-shadow .4s;}
+.grid-img-wrap:hover{transform:scale(1.03);box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 0 1px rgba(255,107,0,.3);}
+.grid-img-wrap img{width:100%;height:220px;object-fit:cover;display:block;}
+.img-caption{position:absolute;bottom:0;left:0;right:0;padding:16px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.7);text-transform:uppercase;}
+
+/* BH Interactive */
+.bh-interactive{
+  width:100%;height:450px;
+  border-radius:20px;overflow:hidden;
+  border:1px solid rgba(255,107,0,.15);
+  position:relative;margin:32px 0;
+  background:#000;
+  cursor:none;
+}
+.bh-label{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);text-transform:uppercase;pointer-events:none;}
+
+/* Layers diagram */
+.layers-diagram{
+  display:flex;flex-direction:column;gap:0;
+  border-radius:16px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);
+  margin:32px 0;
+}
+.layer-row{
+  display:flex;align-items:center;gap:0;
+  border-bottom:1px solid rgba(255,255,255,.04);
+  overflow:hidden;
+  transition:background .3s;
+}
+.layer-row:last-child{border-bottom:none;}
+.layer-row:hover{background:rgba(255,255,255,.02);}
+.layer-bar{
+  flex:none;
+  height:70px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:1px;
+  writing-mode:horizontal-tb;
+}
+.layer-info{padding:16px 24px;}
+.layer-name{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;margin-bottom:4px;}
+.layer-desc{font-size:13px;color:rgba(255,255,255,.5);line-height:1.5;}
+
+.nav-bottom{display:flex;justify-content:space-between;align-items:center;padding:40px 48px;max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,255,.06);}
+.nav-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:100px;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;}
+.nav-btn-prev{color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1);}
+.nav-btn-prev:hover{color:#fff;background:rgba(255,255,255,.05);}
+.nav-btn-game{background:linear-gradient(135deg,#FF6B00,#8B00FF);color:#fff;box-shadow:0 8px 30px rgba(255,107,0,.3);}
+.nav-btn-game:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(255,107,0,.4);}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:rgba(255,255,255,.02);}::-webkit-scrollbar-thumb{background:linear-gradient(#FF6B00,#8B00FF);border-radius:3px;}
+
+  /* ====== BACKSOUND CONTROL ====== */
+  #audio-control{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:9990;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(2,0,8,0.75);
+    border:1px solid rgba(0,255,255,0.25);
+    border-radius:50px;
+    padding:8px 16px 8px 10px;
+    backdrop-filter:blur(12px);
+    cursor:pointer;
+    transition:border-color 0.3s, box-shadow 0.3s;
+    user-select:none;
+  }
+  #audio-control:hover{
+    border-color:rgba(0,255,255,0.6);
+    box-shadow:0 0 18px rgba(0,255,255,0.2);
+  }
+  .audio-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#8B00FF,#00FFFF);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+    animation:audioSpin 8s linear infinite;
+  }
+  #audio-control.muted .audio-icon{
+    animation-play-state:paused;
+    opacity:0.5;
+  }
+  @keyframes audioSpin{
+    from{filter:hue-rotate(0deg);}
+    to{filter:hue-rotate(360deg);}
+  }
+  .audio-info{
+    display:flex;flex-direction:column;gap:1px;
+  }
+  .audio-title{
+    font-family:'Orbitron',monospace;
+    font-size:9px;
+    letter-spacing:2px;
+    color:rgba(0,255,255,0.9);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .audio-status{
+    font-size:9px;
+    letter-spacing:1px;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .audio-bars{
+    display:flex;align-items:flex-end;gap:2px;height:14px;
+  }
+  .audio-bar{
+    width:3px;
+    background:var(--cyan,#00FFFF);
+    border-radius:2px;
+    animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;
+  }
+  #audio-control.muted .audio-bar{
+    animation:none;
+    height:3px !important;
+    opacity:0.3;
+  }
+  @keyframes barBounce{
+    from{height:3px;}
+    to{height:var(--h,12px);}
+  }
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs><linearGradient id="sg3" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF6B00"/><stop offset="100%" stop-color="#FFD700"/></linearGradient></defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg3)" stroke-width="1" fill="rgba(20,0,0,.8)" stroke-dasharray="4 3" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/></circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg3)" stroke-width="4" stroke-linecap="round" fill="none"><animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/><animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/></path>
+      <circle r="2" fill="#FF6B00"><animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/></circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html" class="active">Black Hole</a></li>
+    <li><a href="game.html">🎮 Quest</a></li>
+  </ul>
+</nav>
+
+<section class="page-hero">
+  <div class="hero-bg"></div>
+  <div class="hero-img-wrap">
+    <img class="hero-img" src="https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=1200&q=90" alt="Black Hole" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/800px-Black_hole_-_Messier_87_crop_max_res.jpg'"/>
+  </div>
+  <div class="page-hero-content">
+    <div class="breadcrumb"><a href="dashboard.html">Beranda</a><span>/</span><span>Materi 03</span></div>
+    <div class="page-num">✦ MATERI 03 / 03</div>
+    <h1 class="page-title"><span class="t-white">BLACK HOLE &</span><span class="t-red">FENOMENA EKSTREM</span></h1>
+    <p class="page-desc">Tempat di mana fisika mencapai batasnya — gravitasi begitu kuat hingga cahaya pun tak bisa lolos. Selamat datang di misteri terdalam alam semesta.</p>
+    <div class="tags">
+      <span class="tag">🕳️ Black Hole</span>
+      <span class="tag">⚡ Gravitasi</span>
+      <span class="tag">🌀 Singularitas</span>
+      <span class="tag">🔮 Relativitas</span>
+    </div>
+  </div>
+</section>
+
+<div class="content-wrap">
+
+  <div class="content-section reveal">
+    <div class="fact-grid">
+      <div class="fact-card"><span class="fact-icon">🕳️</span><div class="fact-num">4 Juta M☉</div><div class="fact-label">Massa Sagittarius A* — Black Hole di pusat Bima Sakti</div></div>
+      <div class="fact-card"><span class="fact-icon">🌀</span><div class="fact-num">∞</div><div class="fact-label">Kepadatan di titik singularitas — tak terbatas</div></div>
+      <div class="fact-card"><span class="fact-icon">💫</span><div class="fact-num">6,5 Miliar M☉</div><div class="fact-label">Massa M87* — Black Hole pertama yang difoto (2019)</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Apa Itu Black Hole?</h2></div>
+    <div class="prose">
+      <p>Black hole adalah daerah dalam ruang-waktu di mana gravitasi begitu ekstrem sehingga <strong>bahkan cahaya sekalipun tidak dapat meloloskan diri</strong>. Ia terbentuk ketika bintang bermassa besar mati dan intinya runtuh di bawah beratnya sendiri, memampatkan massa ke dalam volume yang sangat kecil.</p>
+      <p>Teori black hole pertama kali diusulkan oleh fisikawan John Michell pada 1783, dan kemudian diperkuat oleh teori <span class="highlight">Relativitas Umum Einstein</span> pada 1915. Namun baru pada 2019, umat manusia berhasil memotret black hole pertama: M87*, sebuah lubang hitam supermasif di galaksi Messier 87.</p>
+    </div>
+    <div class="img-grid-2">
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/600px-Black_hole_-_Messier_87_crop_max_res.jpg" alt="M87" onerror="this.src='https://images.unsplash.com/photo-1543722530-d2c3201371e7?w=600&q=80'"/><div class="img-caption">M87* — Foto Black Hole Pertama (2019)</div></div>
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Sgr_A_star.jpg/600px-Sgr_A_star.jpg" alt="SgrA" onerror="this.src='https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=600&q=80'"/><div class="img-caption">Sagittarius A* — Pusat Bima Sakti (2022)</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Anatomi Black Hole</h2></div>
+    <div class="prose"><p>Black hole bukan hanya lubang kosong — ia memiliki struktur yang kompleks dan terdefinisi dengan baik:</p></div>
+    <div class="layers-diagram">
+      <div class="layer-row">
+        <div class="layer-bar" style="width:90px;background:rgba(255,107,0,.5);color:#fff;">LUAR</div>
+        <div class="layer-info">
+          <div class="layer-name" style="color:#FF9A50;">Photon Sphere</div>
+          <div class="layer-desc">Daerah di mana foton cahaya dapat mengorbit black hole. Berada di 1.5x radius Schwarzschild.</div>
+        </div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-bar" style="width:90px;background:rgba(255,50,0,.6);color:#fff;">BATAS</div>
+        <div class="layer-info">
+          <div class="layer-name" style="color:#FF5050;">Event Horizon</div>
+          <div class="layer-desc">Titik tanpa jalan kembali. Batas di mana kecepatan lolos sama dengan kecepatan cahaya. Setelah melewati ini, tidak ada yang bisa keluar.</div>
+        </div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-bar" style="width:90px;background:rgba(200,0,0,.7);color:#fff;">DALAM</div>
+        <div class="layer-info">
+          <div class="layer-name" style="color:#FF3030;">Ergosphere</div>
+          <div class="layer-desc">Daerah di luar horizon peristiwa di mana ruang-waktu tertarik dalam rotasi black hole — tidak ada benda yang bisa diam.</div>
+        </div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-bar" style="width:90px;background:rgba(150,0,0,.8);color:#fff;">INTI</div>
+        <div class="layer-info">
+          <div class="layer-name" style="color:#FF0000;">Singularitas</div>
+          <div class="layer-desc">Titik pusat di mana seluruh massa terkonsentrasi. Kerapatan dan kelengkungan ruang-waktu tak terhingga. Hukum fisika berhenti bekerja di sini.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Simulasi Black Hole Interaktif</h2></div>
+    <div class="prose"><p>Gerakkan mouse di dalam area ini untuk mempengaruhi medan gravitasi! Partikel akan tertarik menuju lubang hitam di tengah.</p></div>
+    <div class="bh-interactive">
+      <canvas id="bhCanvas" style="position:absolute;inset:0;width:100%;height:100%;cursor:none;"></canvas>
+      <div class="bh-label">Gerakkan mouse untuk mempengaruhi gravitasi ✦ Klik untuk ledakan</div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Jenis-Jenis Black Hole</h2></div>
+    <div class="fact-grid">
+      <div class="fact-card"><span class="fact-icon">🟤</span><div class="fact-num">Stellar</div><div class="fact-label">Terbentuk dari kematian bintang. Massa 5–100 kali Matahari.</div></div>
+      <div class="fact-card"><span class="fact-icon">⚫</span><div class="fact-num">Supermasif</div><div class="fact-label">Di pusat galaksi. Massa jutaan hingga miliaran kali Matahari.</div></div>
+      <div class="fact-card"><span class="fact-icon">🔵</span><div class="fact-num">Primordial</div><div class="fact-label">Mungkin terbentuk setelah Big Bang. Belum dikonfirmasi keberadaannya.</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Efek Relativitas di Sekitar Black Hole</h2></div>
+    <div class="prose">
+      <p>Di dekat black hole, teori relativitas umum Einstein menghasilkan efek yang sangat aneh dan tidak ada dalam fisika sehari-hari:</p>
+      <p><strong>Dilatasi Waktu:</strong> Waktu berjalan lebih lambat di dekat gravitasi yang kuat. Jika kamu berdiri di tepi horizon peristiwa, satu jam bagimu bisa setara dengan ribuan tahun bagi pengamat jauh di luar. Konsep ini yang divisualisasikan dengan brilian dalam film "Interstellar".</p>
+      <p><strong>Lensing Gravitasi:</strong> Cahaya dari bintang di belakang black hole dibengkokkan oleh gravitasinya, menciptakan efek <span class="highlight">lensa gravitasi</span> — kita bisa melihat bintang yang sebenarnya tersembunyi di balik black hole!</p>
+      <p><strong>Spaghettification:</strong> Objek yang jatuh ke black hole akan ditarik memanjang seperti mie karena perbedaan gaya gravitasi yang ekstrem antara sisi dekat dan sisi jauh.</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-icon">🔮</div>
+      <p><strong>Hawking Radiation:</strong> Fisikawan Stephen Hawking berpendapat bahwa black hole sebenarnya memancarkan radiasi sangat lemah akibat efek kuantum di dekat horizon peristiwa. Secara teori, black hole akan perlahan-lahan "menguap" dalam rentang waktu yang jauh melebihi usia alam semesta saat ini.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav-bottom">
+  <a href="materi2.html" class="nav-btn nav-btn-prev">← Materi Sebelumnya: Bintang</a>
+  <a href="game.html" class="nav-btn nav-btn-game">🎮 Coba Space Quest →</a>
+</div>
+
+<script>
+const canvas=document.getElementById('particle-canvas'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts=Array.from({length:80},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.3,c:`hsl(${10+Math.random()*40},100%,60%)`}));
+(function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.5;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(draw);})();
+
+document.querySelectorAll('.reveal').forEach(r=>new IntersectionObserver((en)=>en.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1}).observe(r));
+
+// Black Hole Interactive Canvas
+const bhC=document.getElementById('bhCanvas');
+const bhCtx=bhC.getContext('2d');
+function resizeBH(){bhC.width=bhC.offsetWidth;bhC.height=bhC.offsetHeight;}
+resizeBH();
+window.addEventListener('resize',resizeBH);
+
+let bhParticles=[];
+let mouseX=0,mouseY=0,mouseIn=false;
+
+function initBHParticles(){
+  bhParticles=[];
+  for(let i=0;i<300;i++){
+    const angle=Math.random()*Math.PI*2;
+    const dist=80+Math.random()*(Math.min(bhC.width,bhC.height)*0.45);
+    bhParticles.push({
+      x: bhC.width/2+Math.cos(angle)*dist,
+      y: bhC.height/2+Math.sin(angle)*dist*0.5,
+      vx:(Math.random()-.5)*.5,
+      vy:(Math.random()-.5)*.5,
+      size:Math.random()*2+.5,
+      hue:20+Math.random()*60,
+      alpha:Math.random()*.8+.2,
+      orbDist:dist,
+      orbAngle:angle,
+      orbSpeed:0.001+Math.random()*0.005*(Math.random()<.5?1:-1),
+      mode:'orbit' // orbit or chaos
+    });
+  }
+}
+initBHParticles();
+window.addEventListener('resize',()=>{resizeBH();initBHParticles();});
+
+bhC.addEventListener('mousemove',e=>{
+  const r=bhC.getBoundingClientRect();
+  mouseX=e.clientX-r.left;mouseY=e.clientY-r.top;mouseIn=true;
+});
+bhC.addEventListener('mouseleave',()=>{mouseIn=false;});
+bhC.addEventListener('click',e=>{
+  const r=bhC.getBoundingClientRect();
+  const mx=e.clientX-r.left,my=e.clientY-r.top;
+  // Explosion
+  bhParticles.forEach(p=>{
+    const dx=p.x-mx,dy=p.y-my;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<200){
+      p.vx+=dx/d*8;p.vy+=dy/d*8;
+      p.mode='chaos';
+      setTimeout(()=>{p.mode='orbit';p.orbDist=80+Math.random()*200;},3000);
+    }
+  });
+});
+
+function drawBH(){
+  if(!bhC.width)return requestAnimationFrame(drawBH);
+  const cx=bhC.width/2,cy=bhC.height/2;
+  
+  // Trail effect
+  bhCtx.fillStyle='rgba(0,0,0,0.25)';
+  bhCtx.fillRect(0,0,bhC.width,bhC.height);
+  
+  // Accretion disk glow
+  const diskGrad=bhCtx.createRadialGradient(cx,cy,40,cx,cy,180);
+  diskGrad.addColorStop(0,'rgba(255,150,50,0.15)');
+  diskGrad.addColorStop(0.4,'rgba(255,100,0,0.06)');
+  diskGrad.addColorStop(1,'transparent');
+  bhCtx.fillStyle=diskGrad;
+  bhCtx.beginPath();bhCtx.ellipse(cx,cy,200,80,0,0,Math.PI*2);bhCtx.fill();
+
+  // Mouse cursor glow
+  if(mouseIn){
+    const mGrad=bhCtx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,60);
+    mGrad.addColorStop(0,'rgba(0,200,255,0.3)');
+    mGrad.addColorStop(1,'transparent');
+    bhCtx.fillStyle=mGrad;
+    bhCtx.beginPath();bhCtx.arc(mouseX,mouseY,60,0,Math.PI*2);bhCtx.fill();
+  }
+
+  bhParticles.forEach(p=>{
+    if(p.mode==='orbit'){
+      p.orbAngle+=p.orbSpeed;
+      // Mouse attracts or repels
+      if(mouseIn){
+        const dx=mouseX-p.x,dy=mouseY-p.y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<120){
+          p.x+=dx/d*1.5;p.y+=dy/d*1.5;
+        }
+      }
+      p.x=cx+Math.cos(p.orbAngle)*p.orbDist;
+      p.y=cy+Math.sin(p.orbAngle)*p.orbDist*0.45;
+      
+      // Gravitational pull toward center — slowly shrink orbit
+      p.orbDist*=0.9997;
+      if(p.orbDist<45){
+        // Reset particle
+        const a=Math.random()*Math.PI*2;
+        p.orbDist=150+Math.random()*150;
+        p.orbAngle=a;
+        p.x=cx+Math.cos(a)*p.orbDist;
+        p.y=cy+Math.sin(a)*p.orbDist*0.45;
+      }
+    } else {
+      p.x+=p.vx;p.y+=p.vy;
+      p.vx*=0.97;p.vy*=0.97;
+      // Attract back
+      const ddx=cx-p.x,ddy=cy-p.y;
+      const dd=Math.sqrt(ddx*ddx+ddy*ddy);
+      p.vx+=ddx/dd*0.3;p.vy+=ddy/dd*0.3;
+    }
+    
+    const distFromCenter=Math.sqrt((p.x-cx)**2+(p.y-cy)**2);
+    const alpha=Math.min(1,(distFromCenter-40)/80)*p.alpha;
+    bhCtx.globalAlpha=Math.max(0,alpha);
+    bhCtx.fillStyle=`hsl(${p.hue},100%,70%)`;
+    bhCtx.beginPath();bhCtx.arc(p.x,p.y,p.size,0,Math.PI*2);bhCtx.fill();
+  });
+
+  // Black hole center
+  const bhGrad=bhCtx.createRadialGradient(cx,cy,0,cx,cy,50);
+  bhGrad.addColorStop(0,'#000');
+  bhGrad.addColorStop(0.7,'rgba(20,0,0,.95)');
+  bhGrad.addColorStop(1,'transparent');
+  bhCtx.globalAlpha=1;
+  bhCtx.fillStyle=bhGrad;
+  bhCtx.beginPath();bhCtx.arc(cx,cy,50,0,Math.PI*2);bhCtx.fill();
+
+  // Event horizon ring
+  bhCtx.globalAlpha=0.5;
+  bhCtx.strokeStyle='rgba(255,100,0,.6)';
+  bhCtx.lineWidth=2;
+  bhCtx.beginPath();bhCtx.arc(cx,cy,45,0,Math.PI*2);bhCtx.stroke();
+  
+  bhCtx.globalAlpha=0.2;
+  bhCtx.strokeStyle='rgba(255,200,50,.4)';
+  bhCtx.lineWidth=1;
+  bhCtx.beginPath();bhCtx.arc(cx,cy,65,0,Math.PI*2);bhCtx.stroke();
+  bhCtx.globalAlpha=1;
+
+  requestAnimationFrame(drawBH);
+}
+drawBH();
+</script>
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+
+<!-- Backsound -->
+<audio id="bg-audio" loop preload="auto">
+  <source src="musik-bintang.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Audio Control Button -->
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info">
+    <span class="audio-title">Bintang Relaksasi</span>
+    <span class="audio-status" id="audio-status">Memuat...</span>
+  </div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+// ====== BACKSOUND ENGINE ======
+(function(){
+  const audio = document.getElementById('bg-audio');
+  const ctrl = document.getElementById('audio-control');
+  const statusEl = document.getElementById('audio-status');
+  let isMuted = false;
+
+  // Restore mute state across pages
+  if(localStorage.getItem('stellara_muted') === 'true'){
+    isMuted = true;
+    ctrl.classList.add('muted');
+    statusEl.textContent = 'MUTED';
+  }
+
+  function tryPlay(){
+    if(isMuted) return;
+    audio.volume = 0.35;
+    audio.play().then(()=>{
+      statusEl.textContent = 'PLAYING';
+    }).catch(()=>{
+      statusEl.textContent = 'KLIK PLAY';
+    });
+  }
+
+  // Try autoplay on load
+  window.addEventListener('load', ()=> setTimeout(tryPlay, 800));
+
+  // Fallback: play on first user interaction
+  document.addEventListener('click', function onFirstClick(){
+    tryPlay();
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  window.toggleAudio = function(){
+    isMuted = !isMuted;
+    if(isMuted){
+      audio.pause();
+      ctrl.classList.add('muted');
+      statusEl.textContent = 'MUTED';
+      localStorage.setItem('stellara_muted','true');
+    } else {
+      audio.volume = 0.35;
+      audio.play();
+      ctrl.classList.remove('muted');
+      statusEl.textContent = 'PLAYING';
+      localStorage.setItem('stellara_muted','false');
+    }
+  };
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Planet Match</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--gold:#FFD700;--cyan:#00FFFF;--purple:#8B00FF;--deep:#020008;--green:#00FF88;--red:#FF0055;--orange:#FF6B00;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;min-height:100vh;animation:bodyIn .8s ease both;}
+@keyframes bodyIn{from{opacity:0;}to{opacity:1;}}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,8,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,255,255,.1);}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px #00FFFF);animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #00FFFF);}to{filter:drop-shadow(0 0 20px #8B00FF);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(255,215,0,.1);border-color:rgba(255,215,0,.3);}
+
+.game-wrap{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:100px 24px 60px;}
+
+/* INTRO */
+#screen-intro{text-align:center;max-width:580px;}
+.game-title{font-family:'Orbitron',monospace;font-size:clamp(36px,6vw,72px);font-weight:900;background:linear-gradient(135deg,#FF6B00,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;filter:drop-shadow(0 0 20px rgba(255,215,0,.5));}
+.game-subtitle{font-family:'Orbitron',monospace;font-size:14px;letter-spacing:6px;color:rgba(255,255,255,.35);margin-bottom:28px;}
+.game-icon{font-size:80px;margin-bottom:20px;display:block;animation:iconBob 3s ease-in-out infinite;}
+@keyframes iconBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.intro-desc{color:rgba(255,255,255,.5);font-size:15px;line-height:1.8;margin-bottom:36px;}
+.intro-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:36px;}
+.intro-stat{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px;text-align:center;}
+.intro-stat-num{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;color:var(--gold);}
+.intro-stat-label{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.btn-start{padding:18px 56px;background:linear-gradient(135deg,#FF6B00,#FFD700);border:none;border-radius:100px;color:#fff;font-family:'Orbitron',monospace;font-size:15px;font-weight:700;letter-spacing:4px;cursor:pointer;box-shadow:0 0 40px rgba(255,215,0,.4);transition:all .3s;}
+.btn-start:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 0 60px rgba(255,215,0,.6);}
+
+/* GAME SCREEN */
+#screen-game{display:none;width:100%;max-width:700px;}
+.game-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;padding:16px 24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:16px;}
+.score-display{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;color:var(--gold);}
+.score-label{font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.3);text-transform:uppercase;}
+.planet-counter{font-family:'Orbitron',monospace;font-size:13px;color:rgba(255,255,255,.4);letter-spacing:2px;}
+.hint-left{font-family:'Orbitron',monospace;font-size:13px;color:var(--cyan);letter-spacing:2px;}
+
+/* Planet display */
+.planet-box{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:40px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden;}
+.planet-emoji{font-size:100px;display:block;margin-bottom:16px;filter:drop-shadow(0 0 30px rgba(255,215,0,.4));animation:planetSpin 8s linear infinite;}
+@keyframes planetSpin{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+.hint-label{font-size:11px;letter-spacing:4px;color:rgba(255,215,0,.6);text-transform:uppercase;margin-bottom:16px;font-family:'Orbitron',monospace;}
+.hint-text{font-size:18px;color:rgba(255,255,255,.8);line-height:1.6;margin-bottom:16px;font-weight:600;min-height:56px;}
+.hint-dots{display:flex;gap:8px;justify-content:center;margin-bottom:24px;}
+.hint-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);transition:all .3s;}
+.hint-dot.used{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,215,0,.6);}
+
+.btn-hint{padding:10px 28px;background:transparent;border:1px solid rgba(255,215,0,.4);color:var(--gold);border-radius:100px;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:3px;cursor:pointer;transition:all .3s;}
+.btn-hint:hover{background:rgba(255,215,0,.1);border-color:rgba(255,215,0,.8);}
+.btn-hint:disabled{opacity:.3;cursor:not-allowed;}
+
+/* Answer options */
+.answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.answer-btn{padding:18px 20px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:16px;color:rgba(255,255,255,.8);font-size:15px;cursor:pointer;text-align:left;transition:all .25s;font-family:'Exo 2',sans-serif;position:relative;overflow:hidden;}
+.answer-btn:hover:not(:disabled){border-color:rgba(255,215,0,.5);background:rgba(255,215,0,.06);color:#fff;transform:translateY(-2px);}
+.answer-btn.correct{background:rgba(0,255,136,.1);border-color:#00FF88;color:#00FF88;box-shadow:0 0 20px rgba(0,255,136,.2);}
+.answer-btn.wrong{background:rgba(255,0,85,.1);border-color:#FF0055;color:#FF4477;}
+.answer-btn:disabled{cursor:default;}
+.answer-letter{display:inline-block;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.08);font-family:'Orbitron',monospace;font-size:12px;font-weight:700;text-align:center;line-height:26px;margin-right:12px;}
+
+.feedback-bar{padding:16px 24px;border-radius:14px;margin-bottom:16px;font-size:15px;font-weight:600;display:none;animation:feedbackIn .3s ease;}
+@keyframes feedbackIn{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:scale(1);}}
+.feedback-bar.correct{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:#00FF88;}
+.feedback-bar.wrong{background:rgba(255,0,85,.1);border:1px solid rgba(255,0,85,.3);color:#FF4477;}
+
+.btn-next{width:100%;padding:16px;background:linear-gradient(135deg,#FF6B00,#FFD700);border:none;border-radius:14px;color:#fff;font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:3px;cursor:pointer;display:none;transition:all .3s;box-shadow:0 8px 30px rgba(255,215,0,.3);}
+.btn-next:hover{transform:translateY(-2px);}
+
+/* RESULT */
+#screen-result{display:none;text-align:center;max-width:560px;}
+.result-icon{font-size:80px;margin-bottom:16px;display:block;animation:iconBob 2s ease-in-out infinite;}
+.result-title{font-family:'Orbitron',monospace;font-size:clamp(28px,5vw,52px);font-weight:900;margin-bottom:12px;}
+.result-score{font-family:'Orbitron',monospace;font-size:clamp(48px,8vw,90px);font-weight:900;background:linear-gradient(135deg,var(--gold),#FF9A50);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:12px 0;filter:drop-shadow(0 0 20px rgba(255,215,0,.4));}
+.result-desc{color:rgba(255,255,255,.5);font-size:15px;margin-bottom:28px;line-height:1.7;}
+.result-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px;}
+.rb-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:16px;}
+.rb-num{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;margin-bottom:4px;}
+.rb-label{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:2px;text-transform:uppercase;}
+.result-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.btn-retry{padding:14px 32px;border-radius:100px;background:linear-gradient(135deg,#FF6B00,#FFD700);color:#fff;font-family:'Orbitron',monospace;font-size:12px;font-weight:700;letter-spacing:3px;border:none;cursor:pointer;transition:all .3s;}
+.btn-retry:hover{transform:translateY(-3px);}
+.btn-home{padding:14px 32px;border-radius:100px;background:transparent;border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-family:'Orbitron',monospace;font-size:12px;font-weight:700;letter-spacing:3px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .3s;}
+.btn-home:hover{background:rgba(255,255,255,.05);color:#fff;}
+
+.burst-container{position:fixed;inset:0;pointer-events:none;z-index:9998;}
+.burst-star{position:absolute;border-radius:50%;pointer-events:none;animation:burstAnim var(--dur,.8s) ease-out var(--delay,0s) forwards;}
+@keyframes burstAnim{0%{transform:translate(-50%,-50%) scale(0);opacity:1;}100%{transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(0);opacity:0;}}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:linear-gradient(#FF6B00,#FFD700);border-radius:3px;}
+
+  #audio-control{position:fixed;bottom:24px;right:24px;z-index:9990;display:flex;align-items:center;gap:10px;background:rgba(2,0,8,0.75);border:1px solid rgba(0,255,255,0.25);border-radius:50px;padding:8px 16px 8px 10px;backdrop-filter:blur(12px);cursor:pointer;transition:border-color 0.3s,box-shadow 0.3s;user-select:none;}
+  #audio-control:hover{border-color:rgba(0,255,255,0.6);box-shadow:0 0 18px rgba(0,255,255,0.2);}
+  .audio-icon{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#8B00FF,#00FFFF);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;animation:audioSpin 8s linear infinite;}
+  #audio-control.muted .audio-icon{animation-play-state:paused;opacity:0.5;}
+  @keyframes audioSpin{from{filter:hue-rotate(0deg);}to{filter:hue-rotate(360deg);}}
+  .audio-info{display:flex;flex-direction:column;gap:1px;}
+  .audio-title{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;color:rgba(0,255,255,0.9);text-transform:uppercase;white-space:nowrap;}
+  .audio-status{font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.4);text-transform:uppercase;}
+  .audio-bars{display:flex;align-items:flex-end;gap:2px;height:14px;}
+  .audio-bar{width:3px;background:#00FFFF;border-radius:2px;animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;}
+  #audio-control.muted .audio-bar{animation:none;height:3px !important;opacity:0.3;}
+  @keyframes barBounce{from{height:3px;}to{height:var(--h,12px);}}
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+<div class="burst-container" id="burst-container"></div>
+
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs><linearGradient id="sg2" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00FFFF"/><stop offset="100%" stop-color="#8B00FF"/></linearGradient></defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg2)" stroke-width="1" fill="rgba(0,0,20,.8)" stroke-dasharray="4 3" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/></circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg2)" stroke-width="4" stroke-linecap="round" fill="none"><animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/></path>
+      <circle r="2" fill="#FFD700"><animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/></circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html" class="active">🎮 Game</a></li>
+  </ul>
+</nav>
+
+<div class="game-wrap">
+  <!-- INTRO -->
+  <div id="screen-intro">
+    <span class="game-icon">🪐</span>
+    <h1 class="game-title">PLANET MATCH</h1>
+    <div class="game-subtitle">TEBAK PLANET TATA SURYA</div>
+    <p class="intro-desc">Baca petunjuk satu per satu dan tebak planet yang dimaksud! Gunakan lebih sedikit petunjuk = bonus poin lebih besar. Kamu punya 4 petunjuk per planet.</p>
+    <div class="intro-stats">
+      <div class="intro-stat"><div class="intro-stat-num">8</div><div class="intro-stat-label">Planet</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">4</div><div class="intro-stat-label">Petunjuk Max</div></div>
+      <div class="intro-stat"><div class="intro-stat-num">400</div><div class="intro-stat-label">Poin Max</div></div>
+    </div>
+    <button class="btn-start" onclick="startGame()">🪐 MULAI GAME</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game">
+    <div class="game-header">
+      <div>
+        <div class="planet-counter" id="planet-counter">Planet 1 / 8</div>
+        <div class="score-label">Progress</div>
+      </div>
+      <div style="text-align:center;">
+        <div class="hint-left" id="hint-left">💡 Petunjuk: 4</div>
+        <div class="score-label">Tersisa</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="score-display" id="score-display">0</div>
+        <div class="score-label">⭐ Poin</div>
+      </div>
+    </div>
+
+    <div class="planet-box">
+      <span class="planet-emoji" id="planet-emoji">❓</span>
+      <div class="hint-label">PETUNJUK #<span id="hint-num">1</span></div>
+      <div class="hint-text" id="hint-text">Tekan "Tampilkan Petunjuk" untuk mulai!</div>
+      <div class="hint-dots" id="hint-dots"></div>
+      <button class="btn-hint" id="btn-hint" onclick="showNextHint()">💡 Tampilkan Petunjuk</button>
+    </div>
+
+    <div class="answers-grid" id="answers-grid"></div>
+    <div class="feedback-bar" id="feedback-bar"></div>
+    <button class="btn-next" id="btn-next" onclick="nextPlanet()">PLANET BERIKUTNYA →</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-result">
+    <span class="result-icon" id="result-icon">🏆</span>
+    <h2 class="result-title" id="result-title">LUAR BIASA!</h2>
+    <div class="result-score" id="result-score">0</div>
+    <p class="result-desc" id="result-desc">Kamu menguasai tata surya!</p>
+    <div class="result-breakdown">
+      <div class="rb-item"><div class="rb-num" id="rb-correct" style="color:#00FF88;">0</div><div class="rb-label">Benar</div></div>
+      <div class="rb-item"><div class="rb-num" id="rb-hints" style="color:#FFD700;">0</div><div class="rb-label">Petunjuk Dipakai</div></div>
+      <div class="rb-item"><div class="rb-num" id="rb-bonus" style="color:#00FFFF;">0</div><div class="rb-label">Bonus Poin</div></div>
+    </div>
+    <div class="result-btns">
+      <button class="btn-retry" onclick="restartGame()">🔄 Main Lagi</button>
+      <a href="game.html" class="btn-home">← Game Lain</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const PLANETS = [
+  {name:'Merkurius',emoji:'⚫',opts:['Merkurius','Venus','Mars','Saturnus'],hints:['Planet terdekat dengan Matahari dalam Tata Surya.','Tidak memiliki bulan dan tidak memiliki atmosfer yang berarti.','Permukaannya dipenuhi kawah seperti permukaan Bulan.','Nama planet ini berasal dari dewa perdagangan Romawi.']},
+  {name:'Venus',emoji:'🟡',opts:['Venus','Bumi','Merkurius','Neptunus'],hints:['Planet terpanas di Tata Surya meski bukan yang terdekat ke Matahari.','Berotasi sangat lambat dan berlawanan arah dengan planet lain.','Sering disebut "bintang kejora" karena terlihat terang di langit.','Planet ini dinamai dewi kecantikan dalam mitologi Romawi.']},
+  {name:'Bumi',emoji:'🌍',opts:['Bumi','Mars','Venus','Jupiter'],hints:['Satu-satunya planet yang diketahui memiliki kehidupan.','Memiliki satu bulan alami yang cukup besar.','Sekitar 71% permukaannya tertutup air.','Berada di zona layak huni (habitable zone) Matahari.']},
+  {name:'Mars',emoji:'🔴',opts:['Mars','Bumi','Venus','Merkurius'],hints:['Dikenal sebagai "Planet Merah" karena warna permukaannya.','Memiliki gunung berapi terbesar di Tata Surya, Olympus Mons.','Memiliki dua bulan kecil bernama Phobos dan Deimos.','NASA telah mengirim beberapa rover ke planet ini.']},
+  {name:'Jupiter',emoji:'🟠',opts:['Jupiter','Saturnus','Uranus','Neptunus'],hints:['Planet terbesar di Tata Surya.','Memiliki badai raksasa yang disebut Bintik Merah Besar.','Terdiri hampir seluruhnya dari hidrogen dan helium (gas raksasa).','Memiliki lebih dari 90 bulan, termasuk Ganymede yang terbesar.']},
+  {name:'Saturnus',emoji:'🪐',opts:['Saturnus','Jupiter','Uranus','Neptunus'],hints:['Planet ini terkenal dengan cincinnya yang spektakuler.','Planet keenam dari Matahari dan terbesar kedua di Tata Surya.','Memiliki kepadatan lebih rendah dari air — bisa mengapung!','Memiliki bulan bernama Titan yang punya atmosfer tebal.']},
+  {name:'Uranus',emoji:'🔵',opts:['Uranus','Neptunus','Saturnus','Jupiter'],hints:['Planet ini berotasi "miring" hampir sejajar dengan orbitnya.','Planet ketujuh dari Matahari dengan warna biru-hijau.','Ditemukan pada tahun 1781 oleh William Herschel.','Termasuk planet es raksasa bersama Neptunus.']},
+  {name:'Neptunus',emoji:'💙',opts:['Neptunus','Uranus','Saturnus','Jupiter'],hints:['Planet terjauh dari Matahari dalam Tata Surya.','Memiliki angin terkencang di Tata Surya, mencapai 2.100 km/jam.','Ditemukan secara matematis sebelum diamati langsung (1846).','Memiliki bulan terbesar bernama Triton yang mengorbit terbalik.']},
+];
+
+let currentIdx=0, score=0, correctCount=0, totalHintsUsed=0, bonusTotal=0;
+let currentHintIdx=0, answered=false;
+let shuffled=[];
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-.5);}
+
+function startGame(){
+  shuffled=shuffle(PLANETS);
+  currentIdx=0; score=0; correctCount=0; totalHintsUsed=0; bonusTotal=0;
+  document.getElementById('screen-intro').style.display='none';
+  document.getElementById('screen-game').style.display='block';
+  showPlanet();
+}
+
+function showPlanet(){
+  const p=shuffled[currentIdx];
+  answered=false; currentHintIdx=0;
+  document.getElementById('planet-counter').textContent=`Planet ${currentIdx+1} / ${shuffled.length}`;
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('hint-left').textContent=`💡 Petunjuk: ${p.hints.length}`;
+  document.getElementById('planet-emoji').textContent='❓';
+  document.getElementById('hint-num').textContent='1';
+  document.getElementById('hint-text').textContent='Tekan tombol di bawah untuk melihat petunjuk pertama!';
+  document.getElementById('feedback-bar').style.display='none';
+  document.getElementById('btn-next').style.display='none';
+  document.getElementById('btn-hint').disabled=false;
+  document.getElementById('btn-hint').textContent='💡 Tampilkan Petunjuk';
+
+  // Hint dots
+  const dots=document.getElementById('hint-dots');
+  dots.innerHTML='';
+  p.hints.forEach(()=>{const d=document.createElement('div');d.className='hint-dot';dots.appendChild(d);});
+
+  // Answers
+  const grid=document.getElementById('answers-grid');
+  grid.innerHTML='';
+  const letters=['A','B','C','D'];
+  shuffle(p.opts).forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='answer-btn';
+    btn.innerHTML=`<span class="answer-letter">${letters[i]}</span>${opt}`;
+    btn.onclick=()=>checkAnswer(opt,btn,p.name);
+    grid.appendChild(btn);
+  });
+}
+
+function showNextHint(){
+  const p=shuffled[currentIdx];
+  if(currentHintIdx>=p.hints.length||answered) return;
+  document.getElementById('planet-emoji').textContent=currentHintIdx>=p.hints.length-1?p.emoji:'❓';
+  document.getElementById('hint-text').textContent=p.hints[currentHintIdx];
+  document.getElementById('hint-num').textContent=currentHintIdx+1;
+  document.getElementById('hint-left').textContent=`💡 Petunjuk: ${p.hints.length-currentHintIdx-1}`;
+  document.querySelectorAll('.hint-dot')[currentHintIdx].classList.add('used');
+  currentHintIdx++;
+  if(currentHintIdx>=p.hints.length){
+    document.getElementById('btn-hint').disabled=true;
+    document.getElementById('btn-hint').textContent='Petunjuk Habis';
+    document.getElementById('planet-emoji').textContent=p.emoji;
+  } else {
+    document.getElementById('btn-hint').textContent='💡 Petunjuk Berikutnya';
+  }
+}
+
+function checkAnswer(chosen,btn,correct){
+  if(answered) return;
+  answered=true;
+  const btns=document.querySelectorAll('.answer-btn');
+  btns.forEach(b=>b.disabled=true);
+  const hintsUsed=currentHintIdx;
+  totalHintsUsed+=hintsUsed;
+  const fb=document.getElementById('feedback-bar');
+  if(chosen===correct){
+    btn.classList.add('correct');
+    const bonus=Math.max(0,(4-hintsUsed))*25;
+    const pts=50+bonus;
+    score+=pts; correctCount++; bonusTotal+=bonus;
+    fb.className='feedback-bar correct';
+    fb.innerHTML=`✅ <strong>Benar!</strong> +${pts} poin ${bonus>0?`(Bonus ${bonus} karena hemat petunjuk! 💡)`:''}`;
+    burstEffect(true);
+  } else {
+    btn.classList.add('wrong');
+    btns.forEach(b=>{if(b.textContent.includes(correct)) b.classList.add('correct');});
+    fb.className='feedback-bar wrong';
+    fb.innerHTML=`❌ <strong>Salah.</strong> Jawabannya: <strong>${correct}</strong>`;
+    document.getElementById('planet-emoji').textContent=shuffled[currentIdx].emoji;
+    burstEffect(false);
+  }
+  fb.style.display='block';
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('btn-next').style.display='block';
+}
+
+function nextPlanet(){
+  currentIdx++;
+  if(currentIdx>=shuffled.length){endGame();return;}
+  showPlanet();
+}
+
+function endGame(){
+  document.getElementById('screen-game').style.display='none';
+  document.getElementById('screen-result').style.display='block';
+  const pct=correctCount/shuffled.length;
+  let icon='🔭',title='PENJELAJAH BARU',desc='Terus pelajari tata surya kita!';
+  if(pct>=0.875){icon='🏆';title='MAESTRO PLANET!';desc='Luar biasa! Kamu hafal semua planet di Tata Surya!';}
+  else if(pct>=0.625){icon='⭐';title='ASTRONOM HANDAL!';desc='Pengetahuanmu tentang planet sangat bagus!';}
+  else if(pct>=0.375){icon='🌌';title='PENJELAJAH BINTANG';desc='Cukup baik! Pelajari lagi materi Tata Surya.';}
+  document.getElementById('result-icon').textContent=icon;
+  document.getElementById('result-title').textContent=title;
+  document.getElementById('result-score').textContent=score;
+  document.getElementById('result-desc').textContent=desc;
+  document.getElementById('rb-correct').textContent=`${correctCount}/8`;
+  document.getElementById('rb-hints').textContent=totalHintsUsed;
+  document.getElementById('rb-bonus').textContent='+'+bonusTotal;
+  if(pct>=0.625) bigBurst();
+}
+
+function restartGame(){
+  document.getElementById('screen-result').style.display='none';
+  document.getElementById('screen-intro').style.display='block';
+}
+
+function burstEffect(correct){
+  const c=document.getElementById('burst-container');
+  const colors=correct?['#FFD700','#00FF88','#00FFFF']:['#FF0055','#FF6600'];
+  for(let i=0;i<12;i++){
+    const s=document.createElement('div');s.className='burst-star';
+    const sz=4+Math.random()*8,a=Math.random()*Math.PI*2,d=50+Math.random()*100;
+    s.style.cssText=`left:${window.innerWidth/2}px;top:${window.innerHeight/2}px;width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*colors.length)]};--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d}px;--dur:${.5+Math.random()*.5}s;--delay:${Math.random()*.2}s;box-shadow:0 0 6px currentColor;`;
+    c.appendChild(s);setTimeout(()=>s.remove(),1000);
+  }
+}
+function bigBurst(){
+  for(let j=0;j<3;j++) setTimeout(()=>{
+    const c=document.getElementById('burst-container');
+    for(let i=0;i<25;i++){
+      const s=document.createElement('div');s.className='burst-star';
+      const sz=3+Math.random()*10,a=Math.random()*Math.PI*2,d=100+Math.random()*300;
+      const colors=['#FFD700','#FF9A50','#00FFFF','#8B00FF','#00FF88'];
+      s.style.cssText=`left:${window.innerWidth/2+Math.random()*200-100}px;top:${window.innerHeight/2}px;width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*colors.length)]};--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d-200}px;--dur:${1+Math.random()}s;--delay:${Math.random()*.3}s;box-shadow:0 0 8px currentColor;border-radius:50%;`;
+      c.appendChild(s);setTimeout(()=>s.remove(),1500);
+    }
+  },j*400);
+}
+
+// Particles
+const canvas=document.getElementById('particle-canvas'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts=Array.from({length:100},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.8+.3,c:`hsl(${30+Math.random()*40},100%,${60+Math.random()*30}%)`}));
+(function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.5;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(draw);})();
+</script>
+
+<audio id="bg-audio" loop preload="auto"><source src="musik-bintang.mp3" type="audio/mpeg"></audio>
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info"><span class="audio-title">Bintang Relaksasi</span><span class="audio-status" id="audio-status">Memuat...</span></div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  const audio=document.getElementById('bg-audio');
+  const ctrl=document.getElementById('audio-control');
+  const statusEl=document.getElementById('audio-status');
+  let isMuted=false;
+  if(localStorage.getItem('stellara_muted')==='true'){isMuted=true;ctrl.classList.add('muted');statusEl.textContent='MUTED';}
+  function tryPlay(){if(isMuted)return;audio.volume=0.35;audio.play().then(()=>{statusEl.textContent='PLAYING';}).catch(()=>{statusEl.textContent='KLIK PLAY';});}
+  window.addEventListener('load',()=>setTimeout(tryPlay,800));
+  document.addEventListener('click',function onFirstClick(){tryPlay();document.removeEventListener('click',onFirstClick);},{once:true});
+  window.toggleAudio=function(){isMuted=!isMuted;if(isMuted){audio.pause();ctrl.classList.add('muted');statusEl.textContent='MUTED';localStorage.setItem('stellara_muted','true');}else{audio.volume=0.35;audio.play();ctrl.classList.remove('muted');statusEl.textContent='PLAYING';localStorage.setItem('stellara_muted','false');}};
+})();
+</script>
+
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+</body>
+</html>

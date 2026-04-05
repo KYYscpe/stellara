@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STELLARA — Bintang & Tata Surya</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:ital,wght@0,100;0,300;0,400;0,600;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--accent:#00B4FF;--accent2:#FFD700;--deep:#020008;--cyan:#00FFFF;}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:#fff;font-family:'Exo 2',sans-serif;overflow-x:hidden;}
+#particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+body{animation:bodyIn .8s ease both;}
+@keyframes bodyIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 48px;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,8,.92);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,180,255,.15);}
+.nav-logo{display:flex;align-items:center;gap:14px;text-decoration:none;}
+.s-logo-svg{width:44px;height:44px;filter:drop-shadow(0 0 10px #00B4FF);animation:sGlow 4s ease-in-out infinite alternate;}
+@keyframes sGlow{from{filter:drop-shadow(0 0 8px #00B4FF);}to{filter:drop-shadow(0 0 20px #FFD700);}}
+.nav-brand{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:6px;background:linear-gradient(135deg,#00FFFF,#8B00FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nav-links{display:flex;gap:6px;list-style:none;}
+.nav-links a{padding:8px 18px;border-radius:100px;color:rgba(255,255,255,.5);text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;border:1px solid transparent;}
+.nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(0,180,255,.12);border-color:rgba(0,180,255,.4);}
+
+.page-hero{min-height:65vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:120px 48px 80px;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 15% 60%,rgba(0,100,255,.3) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 85% 20%,rgba(255,200,0,.15) 0%,transparent 60%),radial-gradient(ellipse 100% 100% at 50% 50%,rgba(2,0,20,.95) 0%,var(--deep) 70%);animation:heroBgAnim 12s ease-in-out infinite alternate;}
+@keyframes heroBgAnim{from{opacity:.8;}to{opacity:1;}}
+.hero-img-wrap{position:absolute;right:0;top:0;bottom:0;width:50%;overflow:hidden;}
+.hero-img{width:100%;height:100%;object-fit:cover;opacity:.35;filter:saturate(1.5) hue-rotate(20deg);}
+.hero-img-wrap::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--deep) 30%,transparent 70%);}
+.page-hero-content{position:relative;z-index:2;max-width:650px;}
+.breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:24px;font-size:12px;letter-spacing:3px;color:rgba(255,255,255,.4);text-transform:uppercase;}
+.breadcrumb a{color:rgba(0,180,255,.8);text-decoration:none;}
+.page-num{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--accent);margin-bottom:16px;}
+.page-title{font-family:'Orbitron',monospace;font-size:clamp(36px,5vw,72px);font-weight:900;line-height:1;margin-bottom:20px;}
+.t-white{color:#fff;}
+.t-blue{background:linear-gradient(135deg,#00FFFF,#00B4FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 20px rgba(0,180,255,.6));}
+.page-desc{color:rgba(255,255,255,.5);font-size:17px;line-height:1.8;margin-bottom:36px;font-weight:300;}
+.tags{display:flex;flex-wrap:wrap;gap:8px;}
+.tag{padding:6px 16px;border-radius:100px;background:rgba(0,180,255,.15);border:1px solid rgba(0,180,255,.3);color:#00FFFF;font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+
+.content-wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:80px 48px;}
+.content-section{margin-bottom:80px;}
+.content-section.reveal{opacity:0;transform:translateY(40px);transition:all .8s ease;}
+.content-section.visible{opacity:1;transform:translateY(0);}
+.section-label{display:flex;align-items:center;gap:12px;margin-bottom:32px;}
+.section-label::before{content:'';flex:none;width:40px;height:3px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+.section-label h2{font-family:'Orbitron',monospace;font-size:24px;font-weight:700;color:#fff;}
+.prose p{color:rgba(255,255,255,.65);font-size:16px;line-height:1.9;margin-bottom:20px;font-weight:300;}
+.prose strong{color:#fff;font-weight:600;}
+.prose .highlight{padding:2px 8px;background:rgba(0,180,255,.2);border-radius:4px;color:#00FFFF;}
+.info-box{background:rgba(0,180,255,.08);border:1px solid rgba(0,180,255,.25);border-left:4px solid var(--accent);border-radius:12px;padding:24px 28px;margin:32px 0;}
+.info-box-icon{font-size:28px;margin-bottom:12px;}
+.info-box p{color:rgba(255,255,255,.7);font-size:15px;line-height:1.8;margin:0;}
+.img-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0;}
+.img-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0;}
+.grid-img-wrap{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.08);position:relative;transition:transform .4s,box-shadow .4s;}
+.grid-img-wrap:hover{transform:scale(1.03);box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 0 1px rgba(0,180,255,.3);}
+.grid-img-wrap img{width:100%;height:200px;object-fit:cover;display:block;transition:filter .4s;}
+.grid-img-wrap:hover img{filter:brightness(1.1) saturate(1.3);}
+.img-caption{position:absolute;bottom:0;left:0;right:0;padding:16px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:12px;letter-spacing:2px;color:rgba(255,255,255,.7);text-transform:uppercase;}
+.fact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0;}
+.fact-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:24px;text-align:center;transition:all .3s;position:relative;overflow:hidden;}
+.fact-card:hover{border-color:rgba(0,180,255,.3);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,.4),0 0 30px rgba(0,180,255,.15);}
+.fact-icon{font-size:36px;margin-bottom:12px;display:block;}
+.fact-num{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;color:var(--accent);margin-bottom:6px;}
+.fact-label{font-size:13px;color:rgba(255,255,255,.5);letter-spacing:1px;line-height:1.5;}
+
+/* Star lifecycle diagram */
+.lifecycle{
+  display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:0;
+  margin:32px 0;
+  background:rgba(0,0,20,.6);
+  border-radius:20px;
+  padding:32px;
+  border:1px solid rgba(255,255,255,.05);
+  overflow:hidden;
+}
+.lc-item{
+  text-align:center;
+  padding:20px 16px;
+  position:relative;flex:1;min-width:100px;
+}
+.lc-item::after{
+  content:'→';
+  position:absolute;
+  right:-8px;top:50%;transform:translateY(-50%);
+  font-size:20px;color:rgba(255,255,255,.2);
+}
+.lc-item:last-child::after{display:none;}
+.lc-icon{font-size:40px;margin-bottom:10px;display:block;animation:lcFloat 3s ease-in-out infinite;}
+@keyframes lcFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.lc-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:#fff;letter-spacing:1px;margin-bottom:4px;}
+.lc-sub{font-size:11px;color:rgba(255,255,255,.35);}
+
+/* HR Diagram interactive */
+.hr-diagram{
+  width:100%;height:380px;
+  border-radius:20px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);
+  position:relative;
+  margin:32px 0;
+  cursor:crosshair;
+}
+
+/* Solar system interactive */
+.solar-wrap{
+  width:100%;height:420px;
+  border-radius:20px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);
+  position:relative;margin:32px 0;
+  background:radial-gradient(ellipse 60% 60% at 50% 50%,rgba(255,180,50,.05) 0%,rgba(2,0,8,.95) 70%);
+}
+
+.nav-bottom{display:flex;justify-content:space-between;align-items:center;padding:40px 48px;max-width:1100px;margin:0 auto;border-top:1px solid rgba(255,255,255,.06);}
+.nav-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:100px;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:600;transition:all .3s;}
+.nav-btn-prev{color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1);}
+.nav-btn-prev:hover{color:#fff;background:rgba(255,255,255,.05);}
+.nav-btn-next{background:linear-gradient(135deg,#00B4FF,#8B00FF);color:#fff;box-shadow:0 8px 30px rgba(0,180,255,.3);}
+.nav-btn-next:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(0,180,255,.4);}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:rgba(255,255,255,.02);}::-webkit-scrollbar-thumb{background:linear-gradient(#00B4FF,#8B00FF);border-radius:3px;}
+
+  /* ====== BACKSOUND CONTROL ====== */
+  #audio-control{
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:9990;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(2,0,8,0.75);
+    border:1px solid rgba(0,255,255,0.25);
+    border-radius:50px;
+    padding:8px 16px 8px 10px;
+    backdrop-filter:blur(12px);
+    cursor:pointer;
+    transition:border-color 0.3s, box-shadow 0.3s;
+    user-select:none;
+  }
+  #audio-control:hover{
+    border-color:rgba(0,255,255,0.6);
+    box-shadow:0 0 18px rgba(0,255,255,0.2);
+  }
+  .audio-icon{
+    width:32px;height:32px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#8B00FF,#00FFFF);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+    animation:audioSpin 8s linear infinite;
+  }
+  #audio-control.muted .audio-icon{
+    animation-play-state:paused;
+    opacity:0.5;
+  }
+  @keyframes audioSpin{
+    from{filter:hue-rotate(0deg);}
+    to{filter:hue-rotate(360deg);}
+  }
+  .audio-info{
+    display:flex;flex-direction:column;gap:1px;
+  }
+  .audio-title{
+    font-family:'Orbitron',monospace;
+    font-size:9px;
+    letter-spacing:2px;
+    color:rgba(0,255,255,0.9);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .audio-status{
+    font-size:9px;
+    letter-spacing:1px;
+    color:rgba(255,255,255,0.4);
+    text-transform:uppercase;
+  }
+  .audio-bars{
+    display:flex;align-items:flex-end;gap:2px;height:14px;
+  }
+  .audio-bar{
+    width:3px;
+    background:var(--cyan,#00FFFF);
+    border-radius:2px;
+    animation:barBounce var(--spd,0.6s) ease-in-out infinite alternate;
+  }
+  #audio-control.muted .audio-bar{
+    animation:none;
+    height:3px !important;
+    opacity:0.3;
+  }
+  @keyframes barBounce{
+    from{height:3px;}
+    to{height:var(--h,12px);}
+  }
+
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<nav>
+  <a href="dashboard.html" class="nav-logo">
+    <svg class="s-logo-svg" viewBox="0 0 52 52" fill="none">
+      <defs><linearGradient id="sg2" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00FFFF"/><stop offset="100%" stop-color="#00B4FF"/></linearGradient></defs>
+      <circle cx="26" cy="26" r="24" stroke="url(#sg2)" stroke-width="1" fill="rgba(0,0,20,.8)" stroke-dasharray="4 3" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 26 26" to="360 26 26" dur="8s" repeatCount="indefinite"/></circle>
+      <path d="M 32 16 C 32 16, 20 14, 18 20 C 16 26, 26 26, 26 26 C 26 26, 36 26, 34 32 C 32 38, 20 36, 20 36" stroke="url(#sg2)" stroke-width="4" stroke-linecap="round" fill="none"><animate attributeName="stroke-dasharray" values="0,100;80,20;0,100" dur="3s" repeatCount="indefinite"/><animate attributeName="stroke-dashoffset" values="0;-80;-160" dur="3s" repeatCount="indefinite"/></path>
+      <circle r="2" fill="#FFD700"><animateMotion dur="3s" repeatCount="indefinite" path="M26,26 m-18,0 a18,18 0 1,1 36,0 a18,18 0 1,1 -36,0"/></circle>
+    </svg>
+    <span class="nav-brand">STELLARA</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">Beranda</a></li>
+    <li><a href="materi1.html">Galaksi</a></li>
+    <li><a href="materi2.html" class="active">Bintang</a></li>
+    <li><a href="materi3.html">Black Hole</a></li>
+    <li><a href="game.html">🎮 Quest</a></li>
+  </ul>
+</nav>
+
+<section class="page-hero">
+  <div class="hero-bg"></div>
+  <div class="hero-img-wrap">
+    <img class="hero-img" src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=90" alt="Bintang" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/800px-The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg'"/>
+  </div>
+  <div class="page-hero-content">
+    <div class="breadcrumb"><a href="dashboard.html">Beranda</a><span>/</span><span>Materi 02</span></div>
+    <div class="page-num">✦ MATERI 02 / 03</div>
+    <h1 class="page-title"><span class="t-white">BINTANG &</span><span class="t-blue">TATA SURYA</span></h1>
+    <p class="page-desc">Dari kelahiran di nebula yang megah, masa kehidupan yang membara, hingga kematian spektakuler sebagai supernova — perjalanan hidup sebuah bintang.</p>
+    <div class="tags">
+      <span class="tag">⭐ Bintang</span>
+      <span class="tag">☀️ Matahari</span>
+      <span class="tag">💥 Supernova</span>
+      <span class="tag">🪐 Tata Surya</span>
+    </div>
+  </div>
+</section>
+
+<div class="content-wrap">
+
+  <div class="content-section reveal">
+    <div class="fact-grid">
+      <div class="fact-card"><span class="fact-icon">☀️</span><div class="fact-num">1,4 Juta km</div><div class="fact-label">Diameter Matahari kita</div></div>
+      <div class="fact-card"><span class="fact-icon">🌡️</span><div class="fact-num">15 Juta °C</div><div class="fact-label">Suhu Inti Matahari</div></div>
+      <div class="fact-card"><span class="fact-icon">⏳</span><div class="fact-num">4,6 Miliar</div><div class="fact-label">Tahun Usia Matahari</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Apa Itu Bintang?</h2></div>
+    <div class="prose">
+      <p>Bintang adalah <strong>bola gas raksasa</strong> yang menghasilkan cahaya dan panas melalui proses <span class="highlight">fusi nuklir</span> di intinya. Di inti bintang, atom hidrogen bergabung membentuk helium, melepaskan energi dalam jumlah yang luar biasa — energi inilah yang membuat bintang bersinar selama miliaran tahun.</p>
+      <p>Ada lebih dari <strong>400 miliar bintang</strong> di galaksi Bima Sakti saja, dan setiap bintang memiliki masa hidup yang berbeda tergantung massanya. Bintang bermassa kecil seperti katai merah dapat hidup hingga <strong>triliunan tahun</strong>, sementara bintang raksasa biru hanya bertahan beberapa juta tahun sebelum meledak dahsyat.</p>
+    </div>
+
+    <div class="img-grid-2">
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/600px-The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg" alt="Matahari" onerror="this.src='https://images.unsplash.com/photo-1614642264762-d0a3b8bf3700?w=600&q=80'"/><div class="img-caption">Matahari — NASA SDO</div></div>
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Eagle_nebula_pillars.jpg/400px-Eagle_nebula_pillars.jpg" alt="Eagle Nebula" onerror="this.src='https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=600&q=80'"/><div class="img-caption">Pilar Penciptaan — Eagle Nebula</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Siklus Hidup Bintang</h2></div>
+    <div class="prose">
+      <p>Setiap bintang menjalani perjalanan hidup yang luar biasa — dari kelahiran di awan gas dan debu, masa dewasa yang stabil, hingga kematian yang dramatis. Jalur hidupnya ditentukan oleh satu faktor utama: <strong>massa</strong>.</p>
+    </div>
+
+    <div class="lifecycle">
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:0s">☁️</span><div class="lc-name">Nebula</div><div class="lc-sub">Awan gas & debu</div></div>
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:.3s">🟠</span><div class="lc-name">Protobintang</div><div class="lc-sub">Kolaps gravitasi</div></div>
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:.6s">⭐</span><div class="lc-name">Bintang Utama</div><div class="lc-sub">Fusi hidrogen</div></div>
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:.9s">🔴</span><div class="lc-name">Raksasa Merah</div><div class="lc-sub">Hidrogen habis</div></div>
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:1.2s">💥</span><div class="lc-name">Supernova/Nebula</div><div class="lc-sub">Ledakan/Penyusutan</div></div>
+      <div class="lc-item"><span class="lc-icon" style="animation-delay:1.5s">🌑</span><div class="lc-name">Katai/Bintang Neutron</div><div class="lc-sub">Sisa akhir bintang</div></div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-box-icon">☀️</div>
+      <p><strong>Nasib Matahari kita:</strong> Dalam sekitar 5 miliar tahun, Matahari akan kehabisan bahan bakar hidrogen dan mengembang menjadi <strong>Raksasa Merah</strong> yang akan menelan Merkurius, Venus, dan mungkin Bumi. Kemudian ia akan menyusut menjadi <strong>Katai Putih</strong> sebesar Bumi.</p>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Tipe-Tipe Bintang</h2></div>
+    <div class="prose"><p>Bintang diklasifikasikan berdasarkan spektrum cahayanya menggunakan sistem <strong>OBAFGKM</strong> (dari paling panas ke paling dingin):</p></div>
+    <div class="fact-grid">
+      <div class="fact-card"><span class="fact-icon">💙</span><div class="fact-num">Tipe O & B</div><div class="fact-label">Bintang paling panas & biru, hingga 50.000°C, hidup hanya jutaan tahun</div></div>
+      <div class="fact-card"><span class="fact-icon">💛</span><div class="fact-num">Tipe G (Matahari)</div><div class="fact-label">Bintang kuning-putih, 5.500°C, hidup ~10 miliar tahun</div></div>
+      <div class="fact-card"><span class="fact-icon">❤️</span><div class="fact-num">Tipe M (Katai Merah)</div><div class="fact-label">Bintang terkecil & terdingin, 3.000°C, bisa hidup triliunan tahun</div></div>
+    </div>
+
+    <div class="img-grid-3">
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Rigel_and_Betelgeuse.jpg/400px-Rigel_and_Betelgeuse.jpg" alt="Bintang Biru" onerror="this.src='https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=400&q=80'"/><div class="img-caption">Rigel — Bintang Biru Raksasa</div></div>
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/PNG_transparency_demonstration_1.png/400px-PNG_transparency_demonstration_1.png" alt="Matahari" onerror="this.src='https://images.unsplash.com/photo-1614642264762-d0a3b8bf3700?w=400&q=80'"/><div class="img-caption">Matahari — Bintang Tipe G</div></div>
+      <div class="grid-img-wrap"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Crab_Nebula.jpg/400px-Crab_Nebula.jpg" alt="Crab Nebula" onerror="this.src='https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=400&q=80'"/><div class="img-caption">Crab Nebula — Sisa Supernova</div></div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Simulasi: Sistem Tata Surya</h2></div>
+    <div class="prose"><p>Tata Surya kita terdiri dari Matahari dan 8 planet yang mengorbitnya. Hover pada planet untuk melihat informasinya!</p></div>
+    <div class="solar-wrap">
+      <canvas id="solarCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+      <div id="planet-info" style="position:absolute;top:16px;right:16px;background:rgba(0,0,20,.85);border:1px solid rgba(0,180,255,.3);border-radius:12px;padding:16px;font-size:13px;min-width:160px;opacity:0;transition:opacity .3s;pointer-events:none;">
+        <div id="planet-name" style="font-family:'Orbitron',monospace;font-size:14px;font-weight:700;margin-bottom:8px;color:#00FFFF;"></div>
+        <div id="planet-desc" style="color:rgba(255,255,255,.6);line-height:1.5;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content-section reveal">
+    <div class="section-label"><h2>Supernova — Kematian Spektakuler</h2></div>
+    <div class="prose">
+      <p>Ketika bintang bermassa besar kehabisan bahan bakar, intinya runtuh dalam hitungan detik, lalu meledak dengan dahsyat dalam peristiwa yang disebut <strong>Supernova</strong>. Dalam beberapa saat, supernova dapat memancarkan energi lebih dari yang dihasilkan Matahari selama seluruh hidupnya!</p>
+      <p>Supernova sangat penting karena menebarkan <span class="highlight">unsur-unsur berat</span> seperti besi, emas, dan uranium ke seluruh alam semesta. Semua elemen berat yang ada di Bumi — termasuk yang ada di tubuh kita — terbentuk di dalam bintang-bintang yang telah meledak miliaran tahun lalu.</p>
+    </div>
+    <div class="info-box">
+      <div class="info-box-icon">💫</div>
+      <p><strong>"We are made of starstuff"</strong> — Carl Sagan. Atom-atom karbon, oksigen, dan nitrogen dalam tubuh kita berasal dari bintang-bintang yang meledak sebelum Tata Surya kita terbentuk. Secara harfiah, kita adalah debu bintang.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="nav-bottom">
+  <a href="materi1.html" class="nav-btn nav-btn-prev">← Materi Sebelumnya: Galaksi</a>
+  <a href="materi3.html" class="nav-btn nav-btn-next">Materi Berikutnya: Black Hole →</a>
+</div>
+
+<script>
+// Particles
+const canvas=document.getElementById('particle-canvas'),ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth;canvas.height=window.innerHeight;});
+const pts=Array.from({length:80},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.3,c:`hsl(${200+Math.random()*100},100%,70%)`}));
+(function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.globalAlpha=.6;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;requestAnimationFrame(draw);})();
+
+// Scroll reveal
+document.querySelectorAll('.reveal').forEach(r=>new IntersectionObserver((en)=>en.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1}).observe(r));
+
+// Solar System
+const sc=document.getElementById('solarCanvas');
+const sctx=sc.getContext('2d');
+function resizeSC(){sc.width=sc.offsetWidth;sc.height=sc.offsetHeight;}
+resizeSC();
+window.addEventListener('resize',resizeSC);
+
+const planets=[
+  {name:'Merkurius',color:'#A0A0A0',r:5,orbit:60,speed:0.047,desc:'Planet terkecil, 88 hari setahun'},
+  {name:'Venus',color:'#E8C07A',r:9,orbit:85,speed:0.035,desc:'Planet terpanas, 462°C permukaan'},
+  {name:'Bumi',color:'#4A90D9',r:10,orbit:115,speed:0.029,desc:'Satu-satunya planet berpenghuni'},
+  {name:'Mars',color:'#CD5C5C',r:7,orbit:148,speed:0.024,desc:'Planet merah, memiliki gunung tertinggi'},
+  {name:'Jupiter',color:'#C88B3A',r:22,orbit:200,speed:0.013,desc:'Planet terbesar, 2x massa semua planet'},
+  {name:'Saturnus',color:'#E4C87C',r:18,orbit:265,speed:0.009,desc:'Planet cincin ikonik dari es & batu'},
+  {name:'Uranus',color:'#7FDBFF',r:13,orbit:320,speed:0.006,desc:'Berputar miring 98° dari sumbunya'},
+  {name:'Neptunus',color:'#4169E1',r:12,orbit:370,speed:0.005,desc:'Planet terjauh, angin 2.100 km/jam'},
+];
+
+const infoEl=document.getElementById('planet-info');
+const nameEl=document.getElementById('planet-name');
+const descEl=document.getElementById('planet-desc');
+
+let hoveredPlanet=null;
+sc.addEventListener('mousemove',e=>{
+  const rect=sc.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  const cx=sc.width/2,cy=sc.height/2;
+  hoveredPlanet=null;
+  planets.forEach(p=>{
+    const angle=Date.now()*p.speed*0.001;
+    const px=cx+Math.cos(angle)*p.orbit*(sc.width/900);
+    const py=cy+Math.sin(angle)*p.orbit*(sc.height/500)*.4;
+    const dist=Math.sqrt((mx-px)**2+(my-py)**2);
+    if(dist<p.r*(sc.width/900)*1.5){hoveredPlanet=p;}
+  });
+  if(hoveredPlanet){
+    infoEl.style.opacity='1';
+    nameEl.textContent=hoveredPlanet.name;
+    descEl.textContent=hoveredPlanet.desc;
+  } else {
+    infoEl.style.opacity='0';
+  }
+});
+
+function drawSolar(){
+  if(!sc.width)return requestAnimationFrame(drawSolar);
+  sctx.clearRect(0,0,sc.width,sc.height);
+  const cx=sc.width/2,cy=sc.height/2;
+  const scale=sc.width/900;
+  const t=Date.now()*0.001;
+
+  // Sun glow
+  const sunGrad=sctx.createRadialGradient(cx,cy,0,cx,cy,45*scale);
+  sunGrad.addColorStop(0,'#FFF8DC');
+  sunGrad.addColorStop(0.3,'#FFD700');
+  sunGrad.addColorStop(0.7,'#FF8C00');
+  sunGrad.addColorStop(1,'transparent');
+  sctx.fillStyle=sunGrad;
+  sctx.beginPath();sctx.arc(cx,cy,45*scale,0,Math.PI*2);sctx.fill();
+
+  // Corona
+  sctx.globalAlpha=0.3+Math.sin(t*2)*0.1;
+  sctx.fillStyle='rgba(255,200,50,.1)';
+  sctx.beginPath();sctx.arc(cx,cy,60*scale,0,Math.PI*2);sctx.fill();
+  sctx.globalAlpha=1;
+
+  planets.forEach((p,i)=>{
+    const orb=p.orbit*scale;
+    // Orbit ring
+    sctx.globalAlpha=0.12;
+    sctx.strokeStyle='rgba(255,255,255,.5)';
+    sctx.lineWidth=1;
+    sctx.beginPath();
+    sctx.ellipse(cx,cy,orb,orb*.4,0,0,Math.PI*2);
+    sctx.stroke();
+    sctx.globalAlpha=1;
+
+    const angle=t*p.speed;
+    const px=cx+Math.cos(angle)*orb;
+    const py=cy+Math.sin(angle)*orb*.4;
+    const pr=p.r*scale;
+
+    // Planet glow
+    sctx.globalAlpha=0.3;
+    sctx.fillStyle=p.color;
+    sctx.beginPath();sctx.arc(px,py,pr*2,0,Math.PI*2);sctx.fill();
+    sctx.globalAlpha=1;
+
+    // Planet
+    sctx.fillStyle=p.color;
+    sctx.beginPath();sctx.arc(px,py,pr,0,Math.PI*2);sctx.fill();
+
+    // Saturn ring
+    if(p.name==='Saturnus'){
+      sctx.globalAlpha=0.6;
+      sctx.strokeStyle='rgba(228,200,124,.8)';
+      sctx.lineWidth=4*scale;
+      sctx.beginPath();
+      sctx.ellipse(px,py,pr*2.2,pr*.6,0,0,Math.PI*2);
+      sctx.stroke();
+      sctx.globalAlpha=1;
+    }
+
+    // Hover highlight
+    if(hoveredPlanet===p){
+      sctx.globalAlpha=0.6;
+      sctx.strokeStyle=p.color;
+      sctx.lineWidth=2;
+      sctx.beginPath();sctx.arc(px,py,pr+8*scale,0,Math.PI*2);sctx.stroke();
+      sctx.globalAlpha=1;
+    }
+  });
+
+  requestAnimationFrame(drawSolar);
+}
+drawSolar();
+</script>
+<script>
+// ====== STELLARA SOUND ENGINE ======
+(function(){
+  let ctx = null;
+  let unlocked = false;
+
+  function getCtx(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    return ctx;
+  }
+
+  function unlock(){
+    if(unlocked) return;
+    unlocked = true;
+    const c = getCtx();
+    if(c.state === 'suspended') c.resume();
+  }
+
+  // Hover sound — soft sci-fi blip
+  function playHover(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, c.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.06, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.12);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.12);
+    }catch(e){}
+  }
+
+  // Click sound — energy pulse
+  function playClick(){
+    try{
+      const c = getCtx();
+      // Layer 1: low thud
+      const osc1 = c.createOscillator();
+      const gain1 = c.createGain();
+      osc1.connect(gain1); gain1.connect(c.destination);
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(200, c.currentTime);
+      osc1.frequency.exponentialRampToValueAtTime(60, c.currentTime + 0.15);
+      gain1.gain.setValueAtTime(0.18, c.currentTime);
+      gain1.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+      osc1.start(c.currentTime);
+      osc1.stop(c.currentTime + 0.18);
+      // Layer 2: high zap
+      const osc2 = c.createOscillator();
+      const gain2 = c.createGain();
+      osc2.connect(gain2); gain2.connect(c.destination);
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(1800, c.currentTime);
+      osc2.frequency.exponentialRampToValueAtTime(400, c.currentTime + 0.1);
+      gain2.gain.setValueAtTime(0.07, c.currentTime);
+      gain2.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.1);
+      osc2.start(c.currentTime);
+      osc2.stop(c.currentTime + 0.1);
+    }catch(e){}
+  }
+
+  // Correct answer sound — ascending chime
+  function playCorrect(){
+    try{
+      const c = getCtx();
+      [523, 659, 784, 1047].forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.connect(gain); gain.connect(c.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t = c.currentTime + i * 0.1;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }catch(e){}
+  }
+
+  // Wrong answer sound — descending buzz
+  function playWrong(){
+    try{
+      const c = getCtx();
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.connect(gain); gain.connect(c.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(80, c.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.1, c.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.3);
+      osc.start(c.currentTime);
+      osc.stop(c.currentTime + 0.3);
+    }catch(e){}
+  }
+
+  // Attach to all buttons and links
+  function attachSounds(){
+    document.querySelectorAll('a, button, .materi-card, .answer-btn, .btn-start, .btn-next, .btn-retry, .btn-home, .nav-btn, .skip-btn, #skip-btn').forEach(el => {
+      if(el.dataset.soundAttached) return;
+      el.dataset.soundAttached = 'true';
+      el.addEventListener('mouseenter', () => { unlock(); playHover(); });
+      el.addEventListener('click', () => { unlock(); playClick(); });
+    });
+  }
+
+  // Expose for game.html answer checking
+  window.stellaraSound = { playCorrect, playWrong, playClick, playHover, unlock };
+
+  // Run on DOM ready and after dynamic content
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', attachSounds);
+  } else {
+    attachSounds();
+  }
+  // Also re-attach after short delay for dynamically added buttons
+  setTimeout(attachSounds, 1000);
+  setTimeout(attachSounds, 3000);
+})();
+</script>
+
+
+<!-- Backsound -->
+<audio id="bg-audio" loop preload="auto">
+  <source src="musik-bintang.mp3" type="audio/mpeg">
+</audio>
+
+<!-- Audio Control Button -->
+<div id="audio-control" onclick="toggleAudio()" title="Klik untuk mute/unmute">
+  <div class="audio-icon">🎵</div>
+  <div class="audio-info">
+    <span class="audio-title">Bintang Relaksasi</span>
+    <span class="audio-status" id="audio-status">Memuat...</span>
+  </div>
+  <div class="audio-bars">
+    <div class="audio-bar" style="--spd:0.5s;--h:10px;"></div>
+    <div class="audio-bar" style="--spd:0.7s;--h:14px;animation-delay:0.1s"></div>
+    <div class="audio-bar" style="--spd:0.4s;--h:8px;animation-delay:0.2s"></div>
+    <div class="audio-bar" style="--spd:0.6s;--h:12px;animation-delay:0.05s"></div>
+    <div class="audio-bar" style="--spd:0.8s;--h:6px;animation-delay:0.15s"></div>
+  </div>
+</div>
+
+
+<script>
+// ====== BACKSOUND ENGINE ======
+(function(){
+  const audio = document.getElementById('bg-audio');
+  const ctrl = document.getElementById('audio-control');
+  const statusEl = document.getElementById('audio-status');
+  let isMuted = false;
+
+  // Restore mute state across pages
+  if(localStorage.getItem('stellara_muted') === 'true'){
+    isMuted = true;
+    ctrl.classList.add('muted');
+    statusEl.textContent = 'MUTED';
+  }
+
+  function tryPlay(){
+    if(isMuted) return;
+    audio.volume = 0.35;
+    audio.play().then(()=>{
+      statusEl.textContent = 'PLAYING';
+    }).catch(()=>{
+      statusEl.textContent = 'KLIK PLAY';
+    });
+  }
+
+  // Try autoplay on load
+  window.addEventListener('load', ()=> setTimeout(tryPlay, 800));
+
+  // Fallback: play on first user interaction
+  document.addEventListener('click', function onFirstClick(){
+    tryPlay();
+    document.removeEventListener('click', onFirstClick);
+  }, { once: true });
+
+  window.toggleAudio = function(){
+    isMuted = !isMuted;
+    if(isMuted){
+      audio.pause();
+      ctrl.classList.add('muted');
+      statusEl.textContent = 'MUTED';
+      localStorage.setItem('stellara_muted','true');
+    } else {
+      audio.volume = 0.35;
+      audio.play();
+      ctrl.classList.remove('muted');
+      statusEl.textContent = 'PLAYING';
+      localStorage.setItem('stellara_muted','false');
+    }
+  };
+})();
+</script>
+
+</body>
+</html>
